@@ -236,7 +236,7 @@
                 @error('MatKhau')
                     <span class="error-msg">{{ $message }}</span>
                 @else
-                    <span class="hint-msg">Tối thiểu 5 ký tự, gồm chữ và số</span>
+                    <span class="hint-msg">Từ 8–50 ký tự, gồm chữ hoa, chữ thường, số và không chứa khoảng trắng</span>
                 @enderror
             </div>
 
