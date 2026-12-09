@@ -5,11 +5,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\XacThucController;
 use App\Http\Middleware\EnsureUserRole;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\XacThucController;
-
-Route::get('/dang-ky', [XacThucController::class, 'hienThiDangKy'])->name('dangky');
-Route::post('/dang-ky', [XacThucController::class, 'xuLyDangKy'])->name('dangky.xuly');
-
 
 Route::get('/', [AuthenticatedSessionController::class, 'home'])->name('home');
 

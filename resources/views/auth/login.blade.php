@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#7f1015">
     <title>Đăng nhập | {{ config('app.name') }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="auth-page">
@@ -57,10 +62,17 @@
                     <a href="{{ route('password.request') }}">Quên mật khẩu?</a>
                 </div>
 
-                <button class="login-button" type="submit">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4M10 16l4-4-4-4m4 4H3" /></svg>
-                    <span>Đăng nhập</span>
-                </button>
+                <div class="form-actions">
+                    <button class="login-button" type="submit">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4M10 16l4-4-4-4m4 4H3" /></svg>
+                        <span>Đăng nhập</span>
+                    </button>
+
+                    <a class="register-button" href="{{ route('dangky') }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6m3-3h-6" /></svg>
+                        <span>Đăng ký</span>
+                    </a>
+                </div>
             </form>
 
         </section>
