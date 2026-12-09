@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\KhachHang;
+use App\Models\NhanVien;
 use App\Models\User;
 
 return [
@@ -40,7 +42,11 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
-            'provider' => 'users',
+            'provider' => 'customers',
+        ],
+        'staff' => [
+            'driver' => 'session',
+            'provider' => 'staff',
         ],
     ],
 
@@ -62,6 +68,14 @@ return [
     */
 
     'providers' => [
+        'customers' => [
+            'driver' => 'eloquent',
+            'model' => KhachHang::class,
+        ],
+        'staff' => [
+            'driver' => 'eloquent',
+            'model' => NhanVien::class,
+        ],
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),

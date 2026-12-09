@@ -12,11 +12,9 @@ class NhanVien extends Authenticatable
 
     protected $fillable = ['HoTen', 'MatKhau', 'Email', 'SDT', 'TrangThai', 'MaVT'];
 
-    // Cột mật khẩu không tên là "password" nên phải khai báo
     protected $authPasswordName = 'MatKhau';
     protected $hidden = ['MatKhau'];
-    // Bảng không có cột remember_token
-    protected $rememberTokenName = '';
+    protected $rememberTokenName = 'remember_token';
 
     public function vaiTro()
     {
