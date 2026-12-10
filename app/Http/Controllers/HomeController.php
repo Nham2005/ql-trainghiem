@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\DMTraiNghiem;
 use App\Models\HDTraiNghiem;
+use App\Models\LichTraiNghiem;
 use App\Models\DiaDiem;
 use App\Models\DanhGia;
 use App\Models\TinTuc;
@@ -58,4 +59,65 @@ class HomeController extends Controller
             'khuyenMai'
         ));
     }
+    public function chiTietTraiNghiem($id)
+{
+    // 1. Lấy hoạt động trải nghiệm kèm danh mục, địa điểm và đánh giá đã duyệt ('Hiển thị')
+    $traiNghiem = HDTraiNghiem::with([
+        'danhMuc',
+        'diaDiem',
+        'danhGias' => function ($q) {
+            $q->with('khachHang')
+              ->where('TrangThai', 'Hiển thị')
+              ->orderBy('TGDanhGia', 'desc');
+        }
+    ])->findOrFail($id);
+
+    // 2. Lấy các ca khởi hành của trải nghiệm này (sắp xếp theo ngày diễn ra)
+    $lichTrinhs = LichTraiNghiem::with(['huongDanVien', 'donDatLichs'])
+        ->where('MaTN', $id)
+        ->where('TrangThai', '!=', 'Đã hủy')
+        ->orderBy('NgayDienRa', 'asc')
+        ->orderBy('GioBD', 'asc')
+        ->get()
+        ->map(function ($lich) {
+            // Tính số chỗ đã đặt (các đơn không bị hủy/hoàn tiền)
+            $daDat = $lich->donDatLichs
+                ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
+                ->sum(fn($d) => $d->SLNguoiLon + $d->SLTreEm);
+            $lich->so_cho_con = max(0, $lich->SoChoToiDa - $daDat);
+            return $lich;
+        });
+
+    // Lấy danh sách hướng dẫn viên tham gia hướng dẫn trải nghiệm này
+    $huongDanViens = $lichTrinhs->pluck('huongDanVien')->filter()->unique('MaHDV');
+
+    // 3. Lấy 4 trải nghiệm tương tự đang mở
+    $traiNghiemTuongTus = HDTraiNghiem::with(['danhMuc', 'diaDiem', 'danhGias' => function ($q) {
+            $q->where('TrangThai', 'Hiển thị');
+        }])
+        ->where('TrangThai', 'Đang mở')
+        ->where('MaDM', $traiNghiem->MaDM)
+        ->where('MaTN', '!=', $id)
+        ->take(4)
+        ->get();
+
+    if ($traiNghiemTuongTus->count() < 4) {
+        $daCoIds = $traiNghiemTuongTus->pluck('MaTN')->push($id);
+        $boSung = HDTraiNghiem::with(['danhMuc', 'diaDiem', 'danhGias' => function ($q) {
+                $q->where('TrangThai', 'Hiển thị');
+            }])
+            ->where('TrangThai', 'Đang mở')
+            ->whereNotIn('MaTN', $daCoIds)
+            ->take(4 - $traiNghiemTuongTus->count())
+            ->get();
+        $traiNghiemTuongTus = $traiNghiemTuongTus->merge($boSung);
+    }
+
+    return view('client.chitiet_trainghiem', compact(
+        'traiNghiem',
+        'lichTrinhs',
+        'huongDanViens',
+        'traiNghiemTuongTus'
+    ));
+}
 }

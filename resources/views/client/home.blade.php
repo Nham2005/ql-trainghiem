@@ -116,7 +116,7 @@
                     <div class="p-4 flex-grow flex flex-col justify-between">
                         <div>
                             <h3 class="font-bold text-gray-900 text-sm line-clamp-2 hover:text-nv-red transition">
-                                <a href="#">{{ $tn->TenTN }}</a>
+                                <a href="{{ route('trainghiem.chitiet', $tn->MaTN) }}">{{ $tn->TenTN }}</a>
                             </h3>
                             <p class="text-xs text-gray-500 mt-2 flex items-center">
                                 <i class="fa-solid fa-location-dot text-nv-red mr-1.5"></i>
@@ -286,7 +286,7 @@
                         </span>
                         <h3 class="font-bold text-sm text-gray-900 mt-1 mb-2 line-clamp-2">{{ $tt->TenTT }}</h3>
                         <p class="text-xs text-gray-500 line-clamp-2 mb-3">{{ strip_tags($tt->NoiDung) }}</p>
-                        <a href="#" class="text-xs font-semibold text-nv-red hover:underline">Đọc tiếp →</a>
+                        <a href="{{ route('tintuc.chitiet', $tt->MaTT) }}" class="text-xs font-semibold text-nv-red hover:underline">Đọc tiếp →</a>
                     </div>
                 </article>
             @empty

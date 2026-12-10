@@ -65,7 +65,7 @@
                     <a href="{{ route('home') }}" class="text-nv-red font-semibold border-b-2 border-nv-red pb-1">Trang chủ</a>
                     <a href="#trai-nghiem" class="hover:text-nv-red transition">Trải nghiệm</a>
                     <a href="#vung-mien" class="hover:text-nv-red transition">Điểm đến</a>
-                    <a href="#tin-tuc" class="hover:text-nv-red transition">Tin tức</a>
+                    <a href="{{ route('tintuc.index') }}" class="hover:text-nv-red transition">Tin tức</a>
                     <a href="#lien-he" class="hover:text-nv-red transition">Liên hệ</a>
                 </nav>
 

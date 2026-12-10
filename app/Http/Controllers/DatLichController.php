@@ -1,0 +1,269 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Carbon\Carbon;
+use App\Models\HDTraiNghiem;
+use App\Models\LichTraiNghiem;
+use App\Models\KhuyenMai;
+use App\Models\DonDatLich;
+use App\Models\DanhGia;
+
+class DatLichController extends Controller
+{
+    // ================= 3. FORM ĐẶT LỊCH & KIỂM TRA MÃ KHUYẾN MÃI =================
+    public function hienThiForm(Request $request, $maTN)
+    {
+        $traiNghiem = HDTraiNghiem::with(['danhMuc', 'diaDiem'])->findOrFail($maTN);
+
+        $cacLich = LichTraiNghiem::with('huongDanVien')
+            ->where('MaTN', $maTN)
+            ->whereDate('NgayDienRa', '>=', Carbon::today())
+            ->orderBy('NgayDienRa')
+            ->orderBy('GioBD')
+            ->get();
+
+        foreach ($cacLich as $lich) {
+            $lich->cho_trong = KhachHangController::tinhChoTrong($lich);
+        }
+
+        // Lấy danh sách khuyến mãi còn hạn để gợi ý cho khách chọn nhanh
+        $dsKhuyenMai = KhuyenMai::whereDate('NgayBD', '<=', Carbon::today())
+            ->whereDate('NgayKT', '>=', Carbon::today())
+            ->get();
+
+        $maLichChon = $request->get('ma_lich');
+
+        return view('client.dat_lich', compact('traiNghiem', 'cacLich', 'dsKhuyenMai', 'maLichChon'));
+    }
+
+    // Xử lý lưu đơn đặt lịch + áp dụng mã khuyến mãi
+    public function luuDonDat(Request $request, $maTN)
+    {
+        $kh = Auth::guard('web')->user();
+        $traiNghiem = HDTraiNghiem::findOrFail($maTN);
+
+        $request->validate([
+            'MaLich'     => 'required|exists:lich_trai_nghiem,MaLich',
+            'SLNguoiLon' => 'required|integer|min:1|max:30',
+            'SLTreEm'    => 'nullable|integer|min:0|max:30',
+            'MaCode'     => 'nullable|string|max:50',
+            'GhiChu'     => 'nullable|string|max:500',
+        ], [
+            'MaLich.required'     => 'Vui lòng chọn ngày và ca trải nghiệm.',
+            'SLNguoiLon.required' => 'Vui lòng nhập số lượng người lớn (tối thiểu 1).',
+        ]);
+
+        $lich = LichTraiNghiem::findOrFail($request->MaLich);
+        $slNguoiLon = (int) $request->SLNguoiLon;
+        $slTreEm = (int) ($request->SLTreEm ?? 0);
+        $tongKhach = $slNguoiLon + $slTreEm;
+
+        // 1. Kiểm tra chỗ trống thực tế
+        $choTrong = KhachHangController::tinhChoTrong($lich);
+        if ($choTrong < $tongKhach) {
+            return back()->withInput()->with('loi', "Ca này chỉ còn $choTrong chỗ trống, không đủ cho $tongKhach khách!");
+        }
+
+        // 2. Tính tiền tạm tính
+        $giaNL = $traiNghiem->GiaNguoiLon;
+        $giaTE = $traiNghiem->GiaTreEm ?? 0;
+        $tamTinh = ($slNguoiLon * $giaNL) + ($slTreEm * $giaTE);
+
+        // 3. Kiểm tra mã khuyến mãi (nếu khách nhập)
+        $maKM = null;
+        $tienGiam = 0;
+
+        if ($request->filled('MaCode')) {
+            $code = strtoupper(trim($request->MaCode));
+            $km = KhuyenMai::where('MaCode', $code)->first();
+
+            if (!$km) {
+                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' không tồn tại!");
+            }
+
+            // Kiểm tra hạn sử dụng
+            $homNay = Carbon::now();
+            if (($km->NgayBD && $homNay->lt($km->NgayBD)) || ($km->NgayKT && $homNay->gt($km->NgayKT))) {
+                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' đã hết hạn hoặc chưa đến ngày áp dụng!");
+            }
+
+            // Kiểm tra trạng thái & đơn tối thiểu
+            if ($km->TrangThai && mb_strtolower($km->TrangThai) !== 'hoạt động' && mb_strtolower($km->TrangThai) !== 'đang diễn ra') {
+                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' hiện không khả dụng!");
+            }
+
+            if ($tamTinh < ($km->DonToiThieu ?? 0)) {
+                return back()->withInput()->with('loi', 'Đơn hàng tối thiểu ' . number_format($km->DonToiThieu, 0, ',', '.') . 'đ mới được áp dụng mã này!');
+            }
+
+            // Tính số tiền giảm (theo % hoặc theo số tiền cố định)
+            if (!empty($km->PhanTramGiam) && $km->PhanTramGiam > 0) {
+                $tienGiam = $tamTinh * ($km->PhanTramGiam / 100);
+                if (!empty($km->GiamToiDa) && $km->GiamToiDa > 0) {
+                    $tienGiam = min($tienGiam, $km->GiamToiDa);
+                }
+            } else {
+                $tienGiam = $km->SoTienGiam ?? 0;
+            }
+
+            $maKM = $km->MaKM;
+        }
+
+        $tongTien = max(0, $tamTinh - $tienGiam);
+
+        // 4. Tạo đơn đặt lịch ở trạng thái 'Chờ thanh toán'
+        $don = DonDatLich::create([
+            'MaVe'        => 'NV-' . date('Ymd') . '-' . strtoupper(Str::random(4)),
+            'MaKH'        => $kh->MaKH,
+            'MaLich'      => $lich->MaLich,
+            'MaKM'        => $maKM,
+            'SLNguoiLon'  => $slNguoiLon,
+            'SLTreEm'     => $slTreEm,
+            'GiaNguoiLon' => $giaNL,
+            'GiaTreEm'    => $giaTE,
+            'TongTien'    => $tongTien,
+            'ThoiGianDat' => now(),
+            'GhiChu'      => $request->GhiChu,
+            'TrangThai'   => 'Chờ thanh toán',
+        ]);
+
+        // Chuyển sang trang Thanh toán trực tuyến
+        return redirect()->route('thanhtoan.show', $don->MaDon);
+    }
+
+    // ================= 4. THANH TOÁN TRỰC TUYẾN (VNPAY SANDBOX & VIETQR) =================
+    public function trangThanhToan($maDon)
+    {
+        $kh = Auth::guard('web')->user();
+        $don = DonDatLich::with(['lich.hoatDong.diaDiem', 'lich.huongDanVien', 'khuyenMai'])
+            ->where('MaKH', $kh->MaKH)
+            ->where('MaDon', $maDon)
+            ->firstOrFail();
+
+        return view('client.thanh_toan', compact('don'));
+    }
+
+    // Tạo URL chuyển hướng sang cổng thanh toán thật VNPay Sandbox
+    public function thanhToanVNPay(Request $request, $maDon)
+    {
+        $don = DonDatLich::where('MaKH', Auth::guard('web')->id())->where('MaDon', $maDon)->firstOrFail();
+
+        // Cấu hình VNPay Sandbox (có thể đưa vào .env hoặc dùng thông số test chuẩn của VNPay)
+        $vnp_TmnCode    = env('VNP_TMN_CODE', 'CGXZLS0Z');
+        $vnp_HashSecret = env('VNP_HASH_SECRET', 'XNBCJFAKAZQSGTARRLGCHVZWCIOIGSHN');
+        $vnp_Url        = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+        $vnp_Returnurl  = route('thanhtoan.vnpay.return');
+
+        $vnp_TxnRef    = $don->MaDon . '_' . time(); // Mã giao dịch duy nhất
+        $vnp_OrderInfo = 'Thanh toan ve trai nghiem ' . $don->MaVe;
+        $vnp_Amount    = (int) $don->TongTien * 100; // VNPay tính theo đơn vị đồng * 100
+        $vnp_Locale    = 'vn';
+        $vnp_IpAddr    = $request->ip();
+
+        $inputData = [
+            'vnp_Version'    => '2.1.0',
+            'vnp_TmnCode'    => $vnp_TmnCode,
+            'vnp_Amount'     => $vnp_Amount,
+            'vnp_Command'    => 'pay',
+            'vnp_CreateDate' => date('YmdHis'),
+            'vnp_CurrCode'   => 'VND',
+            'vnp_IpAddr'     => $vnp_IpAddr,
+            'vnp_Locale'     => $vnp_Locale,
+            'vnp_OrderInfo'  => $vnp_OrderInfo,
+            'vnp_OrderType'  => 'other',
+            'vnp_ReturnUrl'  => $vnp_Returnurl,
+            'vnp_TxnRef'     => $vnp_TxnRef,
+        ];
+
+        ksort($inputData);
+        $query = '';
+        $hashdata = '';
+        $i = 0;
+        foreach ($inputData as $key => $value) {
+            if ($i == 1) {
+                $hashdata .= '&' . urlencode($key) . '=' . urlencode($value);
+            } else {
+                $hashdata .= urlencode($key) . '=' . urlencode($value);
+                $i = 1;
+            }
+            $query .= urlencode($key) . '=' . urlencode($value) . '&';
+        }
+
+        $vnpSecureHash = hash_hmac('sha512', $hashdata, $vnp_HashSecret);
+        $vnp_Url = $vnp_Url . '?' . $query . 'vnp_SecureHash=' . $vnpSecureHash;
+
+        return redirect()->away($vnp_Url);
+    }
+
+    // Nhận kết quả VNPay trả về sau khi khách thanh toán xong
+    public function ketQuaVNPay(Request $request)
+    {
+        $vnp_TxnRef = $request->get('vnp_TxnRef'); // Dạng: MaDon_timestamp
+        $maDon = explode('_', (string) $vnp_TxnRef)[0];
+        $don = DonDatLich::find($maDon);
+
+        if (!$don) {
+            return redirect()->route('khachhang.dondat')->with('loi', 'Không tìm thấy đơn đặt lịch!');
+        }
+
+        // Mã '00' là giao dịch thành công trên VNPay
+        if ($request->get('vnp_ResponseCode') === '00') {
+            $don->TrangThai = 'Đã thanh toán';
+            $don->ThoiGianTT = now();
+            $don->save();
+
+            return redirect()->route('khachhang.dondat')
+                ->with('thanh_cong', 'Thanh toán VNPay thành công cho vé ' . $don->MaVe . '! Hẹn gặp bạn tại làng nghề.');
+        }
+
+        return redirect()->route('thanhtoan.show', $don->MaDon)
+            ->with('loi', 'Giao dịch VNPay chưa hoàn tất hoặc đã bị hủy. Bạn có thể thanh toán lại.');
+    }
+
+    // Xác nhận thanh toán qua mã VietQR
+    public function xacNhanQR($maDon)
+    {
+        $don = DonDatLich::where('MaKH', Auth::guard('web')->id())->where('MaDon', $maDon)->firstOrFail();
+        $don->TrangThai = 'Đã thanh toán';
+        $don->ThoiGianTT = now();
+        $don->save();
+
+        return redirect()->route('khachhang.dondat')
+            ->with('thanh_cong', 'Xác nhận thanh toán QR thành công cho vé ' . $don->MaVe . '!');
+    }
+
+    // ================= 5. ĐÁNH GIÁ TRẢI NGHIỆM (SAU KHI ĐÃ THAM GIA) =================
+    public function luuDanhGia(Request $request, $maDon)
+    {
+        $kh = Auth::guard('web')->user();
+        $don = DonDatLich::with('lich')->where('MaKH', $kh->MaKH)->where('MaDon', $maDon)->firstOrFail();
+
+        // Kiểm tra điều kiện: Đơn phải ở trạng thái 'Đã tham gia'
+        if ($don->TrangThai !== 'Đã tham gia') {
+            return back()->with('loi', 'Bạn chỉ có thể đánh giá sau khi đã tham gia trải nghiệm!');
+        }
+
+        $request->validate([
+            'SoSao'   => 'required|integer|min:1|max:5',
+            'NoiDung' => 'required|string|max:1000',
+        ], [
+            'SoSao.required'   => 'Vui lòng chọn số sao đánh giá.',
+            'NoiDung.required' => 'Vui lòng nhập nhận xét của bạn.',
+        ]);
+
+        DanhGia::create([
+            'MaKH'      => $kh->MaKH,
+            'MaTN'      => $don->lich->MaTN,
+            'SoSao'     => $request->SoSao,
+            'NoiDung'   => $request->NoiDung,
+            'TGDanhGia' => now(),
+            'TrangThai' => 'Hiển thị',
+        ]);
+
+        return back()->with('thanh_cong', 'Cảm ơn bạn đã gửi đánh giá cho trải nghiệm!');
+    }
+}
