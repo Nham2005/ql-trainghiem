@@ -20,13 +20,6 @@
                 <span class="nav-symbol">⌂</span><span>Trang chủ</span>
             </a>
             @foreach ($menuItems as $item)
-                @if (! empty($item['route']) && Route::has($item['route']))
-                    {{-- Mục đã làm xong thì thành link --}}
-                    <a class="portal-nav-item" href="{{ route($item['route']) }}">
-                        <span class="nav-symbol">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>
-                    </a>
-                    @continue
-                @endif
                 <span class="portal-nav-item is-disabled" aria-disabled="true" title="Chức năng sẽ được triển khai ở bước tiếp theo">
                     <span class="nav-symbol">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>
                     <small>Sắp có</small>

@@ -42,7 +42,7 @@
         }
 
         .auth-title {
-            font-family: 'Playfair Display', Georgia, serif;
+            font-family: 'Lora', Georgia, serif;
             font-size: 34px;
             font-weight: 700;
             color: #1f1a17;

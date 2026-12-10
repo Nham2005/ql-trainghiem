@@ -88,14 +88,15 @@
                                     </a>
 
                                     @if ($dangHD && $hdv->ca_sap_toi_count > 0)
-                                        {{-- Còn ca sắp tới: mở trang chi tiết để xem danh sách ca trước khi ngừng --}}
-                                        <a class="icon-btn do" href="{{ route('quanly.huong-dan-vien.show', $hdv) }}#ngung-hoat-dong" title="Ngừng hoạt động">
+                                        {{-- Còn ca sắp tới: chưa được ngừng, mở trang chi tiết để phân công HDV khác cho các ca --}}
+                                        <a class="icon-btn do" href="{{ route('quanly.huong-dan-vien.show', $hdv) }}#ngung-hoat-dong" title="Còn {{ $hdv->ca_sap_toi_count }} ca sắp tới – cần phân công HDV khác trước khi ngừng">
                                             @include('quanly.partials.icon', ['ten' => 'ngung'])
                                         </a>
                                     @else
                                         <form method="POST" action="{{ route('quanly.huong-dan-vien.trang-thai', $hdv) }}"
-                                              data-hoi="{{ $dangHD ? 'Ngừng hoạt động' : 'Cho hoạt động lại' }} hướng dẫn viên {{ $hdv->TenHDV }}?"
-                                              onsubmit="return confirm(this.dataset.hoi)">
+                                              data-tieu-de="{{ $dangHD ? 'Ngừng hoạt động hướng dẫn viên' : 'Cho hoạt động lại' }}"
+                                              data-xac-nhan="{{ $dangHD ? 'Hướng dẫn viên ' . $hdv->TenHDV . ' sẽ không được phân công vào các ca mới. Bạn có chắc muốn ngừng hoạt động?' : 'Cho hướng dẫn viên ' . $hdv->TenHDV . ' hoạt động trở lại?' }}"
+                                              data-nut="{{ $dangHD ? 'Ngừng hoạt động' : 'Hoạt động lại' }}" data-kieu="{{ $dangHD ? 'do' : 'xanh' }}">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit" @class(['icon-btn', 'do' => $dangHD, 'xanh' => ! $dangHD])

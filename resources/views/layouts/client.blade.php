@@ -23,7 +23,7 @@
                     },
                     fontFamily: {
                         sans: ['"Be Vietnam Pro"', 'sans-serif'],
-                        serif: ['"Playfair Display"', 'serif'],
+                        serif: ['"Lora"', 'serif'],
                     }
                 }
             }

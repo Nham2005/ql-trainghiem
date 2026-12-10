@@ -4,11 +4,14 @@ namespace App\Http\Controllers\QuanLy;
 
 use App\Http\Controllers\Controller;
 use App\Models\DMTraiNghiem;
+use App\Models\HDTraiNghiem;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 // Quản lý danh mục hoạt động trải nghiệm (bảng dm_trai_nghiem).
-// Danh sách và form thêm/sửa nằm chung một trang: index() mở form thêm, edit() mở form sửa.
+// - index/edit : danh sách + form thêm/sửa trên cùng một trang
+// - show       : xem các hoạt động trải nghiệm thuộc danh mục
+// - chuyen     : chuyển hoạt động sang danh mục khác (để có thể xóa danh mục cũ)
 class DanhMucTraiNghiemController extends Controller
 {
     // Danh sách + form thêm mới
@@ -29,6 +32,26 @@ class DanhMucTraiNghiemController extends Controller
             ->with('status', "Đã thêm danh mục \"{$danhMuc->TenDM}\".");
     }
 
+    // Xem các hoạt động thuộc danh mục
+    public function show(Request $request, DMTraiNghiem $danhMuc)
+    {
+        $tuKhoa = trim((string) $request->query('tu_khoa'));
+
+        $hoatDongs = $danhMuc->hoatDongs()
+            ->with('diaDiem')
+            ->withCount(['lichs as ca_sap_toi' => fn ($q) => $q->whereDate('NgayDienRa', '>=', today())->where('TrangThai', '!=', 'Đã hủy')])
+            ->when($tuKhoa !== '', fn ($q) => $q->where('TenTN', 'like', "%{$tuKhoa}%"))
+            ->orderBy('TenTN')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('quanly.danh-muc-trai-nghiem.show', [
+            'danhMuc'     => $danhMuc->loadCount('hoatDongs'),
+            'hoatDongs'   => $hoatDongs,
+            'danhMucKhac' => DMTraiNghiem::where('MaDM', '!=', $danhMuc->MaDM)->orderBy('TenDM')->get(),
+        ]);
+    }
+
     // Danh sách + form sửa (Route Model Binding theo MaDM)
     public function edit(Request $request, DMTraiNghiem $danhMuc)
     {
@@ -47,11 +70,38 @@ class DanhMucTraiNghiemController extends Controller
             ->with('status', "Đã cập nhật danh mục \"{$danhMuc->TenDM}\".");
     }
 
+    // Chuyển hoạt động (đã chọn, hoặc tất cả) sang danh mục khác
+    public function chuyen(Request $request, DMTraiNghiem $danhMuc)
+    {
+        $data = $request->validate([
+            'MaDMMoi' => ['required', Rule::exists('dm_trai_nghiem', 'MaDM'), Rule::notIn([$danhMuc->MaDM])],
+            'tat_ca'  => ['nullable', 'boolean'],
+            'MaTN'    => ['required_without:tat_ca', 'array'],
+            'MaTN.*'  => ['integer'],
+        ], [
+            'MaDMMoi.required'      => 'Vui lòng chọn danh mục muốn chuyển tới.',
+            'MaDMMoi.exists'        => 'Danh mục muốn chuyển tới không tồn tại.',
+            'MaDMMoi.not_in'        => 'Hãy chọn một danh mục khác danh mục hiện tại.',
+            'MaTN.required_without' => 'Vui lòng tích chọn ít nhất một hoạt động cần chuyển.',
+        ]);
+
+        $truyVan = HDTraiNghiem::where('MaDM', $danhMuc->MaDM);
+        if (! $request->boolean('tat_ca')) {
+            $truyVan->whereIn('MaTN', $data['MaTN']);
+        }
+        $soHD = $truyVan->update(['MaDM' => $data['MaDMMoi']]);
+        $tenMoi = DMTraiNghiem::find($data['MaDMMoi'])->TenDM;
+
+        return redirect()->route('quanly.danh-muc-trai-nghiem.show', $danhMuc)
+            ->with('status', "Đã chuyển {$soHD} hoạt động sang danh mục \"{$tenMoi}\".");
+    }
+
     // Xóa danh mục: chỉ xóa được khi chưa có hoạt động trải nghiệm nào thuộc danh mục
     public function destroy(DMTraiNghiem $danhMuc)
     {
         if ($danhMuc->hoatDongs()->exists()) {
-            return back()->with('error', "Không thể xóa \"{$danhMuc->TenDM}\" vì đang có hoạt động trải nghiệm. Hãy chuyển các hoạt động sang danh mục khác trước.");
+            return redirect()->route('quanly.danh-muc-trai-nghiem.show', $danhMuc)
+                ->with('error', "Không thể xóa \"{$danhMuc->TenDM}\" vì đang có hoạt động trải nghiệm. Hãy chuyển các hoạt động bên dưới sang danh mục khác rồi xóa lại.");
         }
 
         $danhMuc->delete();

@@ -75,6 +75,31 @@ class KhuyenMaiController extends Controller
             ->with('status', "Đã tạo mã khuyến mãi {$khuyenMai->MaCode}.");
     }
 
+    // Chi tiết: thông tin mã, hiệu quả sử dụng và các đơn đã dùng mã
+    public function show(KhuyenMai $khuyenMai)
+    {
+        $khuyenMai->load('nhanVien');
+
+        // Tiền giảm của 1 đơn = giá gốc (vé người lớn + trẻ em) - tổng tiền thực trả
+        $tienGiam = '(GiaNguoiLon * SLNguoiLon + GiaTreEm * SLTreEm - TongTien)';
+
+        $thongKe = $khuyenMai->donDatLichs()
+            ->selectRaw('COUNT(*) as so_don')
+            ->selectRaw("SUM(CASE WHEN TrangThai = 'Đã thanh toán' THEN 1 ELSE 0 END) as so_don_tt")
+            ->selectRaw("SUM(CASE WHEN TrangThai = 'Đã thanh toán' THEN {$tienGiam} ELSE 0 END) as tong_giam")
+            ->selectRaw("SUM(CASE WHEN TrangThai = 'Đã thanh toán' THEN TongTien ELSE 0 END) as doanh_thu")
+            ->first();
+
+        $donHangs = $khuyenMai->donDatLichs()
+            ->with(['khachHang', 'lich.hoatDong'])
+            ->select('*')
+            ->selectRaw("{$tienGiam} as tien_giam")
+            ->orderByDesc('ThoiGianDat')
+            ->paginate(10);
+
+        return view('quanly.khuyen-mai.show', compact('khuyenMai', 'thongKe', 'donHangs'));
+    }
+
     // Form sửa
     public function edit(KhuyenMai $khuyenMai)
     {
@@ -96,7 +121,7 @@ class KhuyenMaiController extends Controller
     public function destroy(KhuyenMai $khuyenMai)
     {
         if ($khuyenMai->donDatLichs()->exists()) {
-            return back()->with('error', "Không thể xóa mã {$khuyenMai->MaCode} vì đã có đơn đặt lịch sử dụng. Hãy dùng nút \"Kết thúc\" để ngừng áp dụng.");
+            return back()->with('error', "Không thể xóa mã {$khuyenMai->MaCode} vì đã có đơn đặt lịch sử dụng (cần giữ lại để đối soát). Hãy dùng nút \"Kết thúc\" để ngừng áp dụng.");
         }
 
         $khuyenMai->delete();

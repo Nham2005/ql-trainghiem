@@ -19,8 +19,8 @@
     --wine: #7f1015;
     --red: #bd1420;
     --gold: #d99c08;
-    /* Font serif hỗ trợ tốt tiếng Việt (nhớ nhúng Playfair Display trong <head>) */
-    --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    /* Font serif hỗ trợ tốt tiếng Việt (nhúng sẵn trong partials/font-chu.blade.php) */
+    --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
 }
 
 * { box-sizing: border-box; }

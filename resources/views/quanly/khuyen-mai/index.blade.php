@@ -81,7 +81,7 @@
                             $tinhTrang = $hetHan ? 'Hết hạn' : ($sapDienRa ? 'Sắp diễn ra' : 'Đang áp dụng');
                         @endphp
                         <tr>
-                            <td><span class="code-tag">{{ $km->MaCode }}</span></td>
+                            <td><a href="{{ route('quanly.khuyen-mai.show', $km) }}" style="text-decoration: none;"><span class="code-tag">{{ $km->MaCode }}</span></a></td>
                             <td>
                                 <strong>{{ $km->TenKM }}</strong>
                                 <span class="nho">{{ $km->LoaiKM }}</span>
@@ -105,14 +105,17 @@
                             <td><span @class(['pill', 'xanh' => $tinhTrang === 'Đang áp dụng', 'xanh-duong' => $sapDienRa, 'xam' => $hetHan])>{{ $tinhTrang }}</span></td>
                             <td>
                                 <div class="thao-tac">
+                                    <a class="icon-btn" href="{{ route('quanly.khuyen-mai.show', $km) }}" title="Xem chi tiết và lượt sử dụng">
+                                        @include('quanly.partials.icon', ['ten' => 'xem'])
+                                    </a>
                                     <a class="icon-btn" href="{{ route('quanly.khuyen-mai.edit', $km) }}" title="Sửa">
                                         @include('quanly.partials.icon', ['ten' => 'sua'])
                                     </a>
 
                                     @if (! $hetHan)
                                         <form method="POST" action="{{ route('quanly.khuyen-mai.ket-thuc', $km) }}"
-                                              data-hoi="Kết thúc mã {{ $km->MaCode }} ngay bây giờ? Khách sẽ không dùng được mã này nữa."
-                                              onsubmit="return confirm(this.dataset.hoi)">
+                                              data-tieu-de="Kết thúc khuyến mãi" data-nut="Kết thúc"
+                                              data-xac-nhan="Kết thúc mã {{ $km->MaCode }} ngay bây giờ? Khách sẽ không dùng được mã này nữa.">
                                             @csrf
                                             @method('PATCH')
                                             <button class="icon-btn" type="submit" title="Kết thúc ngay">
@@ -122,13 +125,11 @@
                                     @endif
 
                                     <form method="POST" action="{{ route('quanly.khuyen-mai.destroy', $km) }}"
-                                          data-hoi="Xóa mã {{ $km->MaCode }}? Thao tác này không thể hoàn tác."
-                                          onsubmit="return confirm(this.dataset.hoi)">
+                                          data-tieu-de="Xóa khuyến mãi" data-nut="Xóa"
+                                          data-xac-nhan="Xóa mã {{ $km->MaCode }}? Thao tác này không thể hoàn tác.">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="icon-btn do" type="submit"
-                                                title="{{ $km->don_dat_lichs_count > 0 ? 'Đã có đơn sử dụng, không thể xóa' : 'Xóa' }}"
-                                                @disabled($km->don_dat_lichs_count > 0)>
+                                        <button class="icon-btn do" type="submit" title="Xóa">
                                             @include('quanly.partials.icon', ['ten' => 'xoa'])
                                         </button>
                                     </form>

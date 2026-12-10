@@ -3,14 +3,18 @@
 @section('title', $huongDanVien->TenHDV)
 
 @section('content')
-    @php($dangHD = $huongDanVien->TrangThai === 'Đang hoạt động')
+    @php
+        $dangHD = $huongDanVien->TrangThai === 'Đang hoạt động';
+        // Đổi HDV cho từng ca làm ở mục Lịch tổ chức (phần của bạn khác), có route thì hiện nút mở
+        $linkLich = Route::has('quanly.lich-to-chuc.index') ? route('quanly.lich-to-chuc.index') : null;
+    @endphp
 
     <div class="page-head">
         <div>
             <div class="breadcrumb">
                 <a href="{{ route('manager.dashboard') }}">Quản lý</a><span>›</span>
                 <a href="{{ route('quanly.huong-dan-vien.index') }}">Hướng dẫn viên</a><span>›</span>
-                <span class="hien-tai">HDV{{ str_pad($huongDanVien->MaHDV, 2, '0', STR_PAD_LEFT) }}</span>
+                <span class="hien-tai">{{ $huongDanVien->TenHDV }}</span>
             </div>
             <h1>Thông tin hướng dẫn viên</h1>
         </div>
@@ -52,7 +56,9 @@
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Ngày</th><th>Giờ</th><th>Hoạt động</th><th>Đã đặt</th><th>Trạng thái</th></tr>
+                        <tr>
+                            <th>Ngày</th><th>Giờ</th><th>Hoạt động</th><th>Đã đặt</th><th>Trạng thái</th>
+                        </tr>
                     </thead>
                     <tbody>
                         @forelse ($caSapToi as $ca)
@@ -71,7 +77,7 @@
             </div>
         </section>
 
-        {{-- Cột phải: đổi trạng thái --}}
+        {{-- Cột phải: đổi trạng thái theo biểu đồ "Ngừng hoạt động hướng dẫn viên" --}}
         <section class="card" id="ngung-hoat-dong">
             <div class="card-body">
                 @if ($dangHD)
@@ -79,31 +85,41 @@
                     <p class="card-sub">HDV ngừng hoạt động sẽ không được phân công vào các ca mới.</p>
 
                     @if ($caSapToi->isNotEmpty())
+                        {{-- Còn lịch sắp diễn ra: thông báo cần phân công HDV khác, chưa cho ngừng --}}
                         <div class="alert warn" style="margin-bottom: 16px;">
                             @include('quanly.partials.icon', ['ten' => 'canh-bao'])
                             <p>
-                                <strong>HDV đang được phân công {{ $caSapToi->count() }} ca sắp tới</strong>
-                                Cần đổi HDV cho các ca này trong mục Lịch tổ chức trước hoặc sau khi ngừng hoạt động.
+                                <strong>Còn {{ $caSapToi->count() }} ca sắp diễn ra</strong>
+                                Cần đổi hướng dẫn viên khác cho các ca này trong mục <b>Lịch tổ chức</b> trước, sau đó mới ngừng hoạt động được.
                             </p>
                         </div>
-                    @endif
-
-                    <form method="POST" action="{{ route('quanly.huong-dan-vien.trang-thai', $huongDanVien) }}"
-                          data-hoi="Xác nhận ngừng hoạt động hướng dẫn viên {{ $huongDanVien->TenHDV }}?"
-                          onsubmit="return confirm(this.dataset.hoi)">
-                        @csrf
-                        @method('PATCH')
-                        <button class="btn btn-danger btn-block" type="submit">
-                            @include('quanly.partials.icon', ['ten' => 'ngung']) Xác nhận ngừng hoạt động
+                        @if ($linkLich)
+                            <a class="btn btn-outline btn-block" href="{{ $linkLich }}">
+                                @include('quanly.partials.icon', ['ten' => 'lich']) Mở Lịch tổ chức
+                            </a>
+                        @endif
+                        <button class="btn btn-light btn-block" type="button" disabled style="margin-top: 10px; opacity: .6; cursor: not-allowed;">
+                            @include('quanly.partials.icon', ['ten' => 'ngung']) Ngừng hoạt động
                         </button>
-                    </form>
+                    @else
+                        <form method="POST" action="{{ route('quanly.huong-dan-vien.trang-thai', $huongDanVien) }}"
+                              data-tieu-de="Ngừng hoạt động hướng dẫn viên"
+                              data-xac-nhan="Hướng dẫn viên {{ $huongDanVien->TenHDV }} sẽ không được phân công vào các ca mới. Bạn có chắc muốn ngừng hoạt động?"
+                              data-nut="Ngừng hoạt động">
+                            @csrf
+                            @method('PATCH')
+                            <button class="btn btn-danger btn-block" type="submit">
+                                @include('quanly.partials.icon', ['ten' => 'ngung']) Ngừng hoạt động
+                            </button>
+                        </form>
+                    @endif
                 @else
                     <h2 class="card-title">Hoạt động lại</h2>
                     <p class="card-sub">HDV đang ngừng hoạt động. Cho hoạt động lại để có thể phân công vào các ca.</p>
 
                     <form method="POST" action="{{ route('quanly.huong-dan-vien.trang-thai', $huongDanVien) }}"
-                          data-hoi="Cho hướng dẫn viên {{ $huongDanVien->TenHDV }} hoạt động lại?"
-                          onsubmit="return confirm(this.dataset.hoi)">
+                          data-tieu-de="Cho hoạt động lại" data-kieu="xanh" data-nut="Hoạt động lại"
+                          data-xac-nhan="Cho hướng dẫn viên {{ $huongDanVien->TenHDV }} hoạt động trở lại?">
                         @csrf
                         @method('PATCH')
                         <button class="btn btn-primary btn-block" type="submit">

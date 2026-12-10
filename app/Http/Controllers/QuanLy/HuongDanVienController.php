@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 // Quản lý hướng dẫn viên (bảng huong_dan_vien).
-// Theo thống nhất của nhóm: chỉ Thêm, Sửa, Ngừng hoạt động (không xóa vì lịch tổ chức đang tham chiếu tới HDV).
-// Việc phân công HDV cho từng ca làm ở chức năng Lịch tổ chức.
+// Theo biểu đồ hoạt động trong báo cáo: Thêm, Sửa, Ngừng hoạt động (không xóa vì lịch tổ chức đang tham chiếu tới HDV).
+// Phân công / đổi HDV cho từng ca làm ở mục Lịch tổ chức (theo thống nhất của nhóm).
 class HuongDanVienController extends Controller
 {
     private const DANG_HOAT_DONG = 'Đang hoạt động';
@@ -109,7 +109,7 @@ class HuongDanVienController extends Controller
             ->with('status', "Đã cập nhật thông tin {$huongDanVien->TenHDV}.");
     }
 
-    // Ngừng hoạt động / Hoạt động lại
+    // Ngừng hoạt động / Hoạt động lại (biểu đồ "Ngừng hoạt động hướng dẫn viên")
     public function doiTrangThai(HuongDanVien $huongDanVien)
     {
         if ($huongDanVien->TrangThai === self::NGUNG_HOAT_DONG) {
@@ -118,15 +118,17 @@ class HuongDanVienController extends Controller
             return back()->with('status', "{$huongDanVien->TenHDV} đã hoạt động trở lại.");
         }
 
+        // Tác vụ 5–6: còn lịch sắp diễn ra thì không cho ngừng, yêu cầu phân công HDV khác trước
         $soCa = $huongDanVien->lichs()->where(fn ($q) => $this->locCaSapToi($q))->count();
-        $huongDanVien->update(['TrangThai' => self::NGUNG_HOAT_DONG]);
-
-        $thongBao = "Đã ngừng hoạt động {$huongDanVien->TenHDV}.";
         if ($soCa > 0) {
-            $thongBao .= " HDV vẫn còn {$soCa} ca sắp tới, hãy đổi HDV cho các ca này trong mục Lịch tổ chức.";
+            return redirect()->route('quanly.huong-dan-vien.show', $huongDanVien)
+                ->with('error', "Chưa thể ngừng hoạt động: {$huongDanVien->TenHDV} còn {$soCa} ca sắp diễn ra. Hãy đổi hướng dẫn viên khác cho các ca này trong mục Lịch tổ chức trước.");
         }
 
-        return back()->with('status', $thongBao);
+        // Tác vụ 9–11
+        $huongDanVien->update(['TrangThai' => self::NGUNG_HOAT_DONG]);
+
+        return back()->with('status', "Đã ngừng hoạt động hướng dẫn viên {$huongDanVien->TenHDV}.");
     }
 
     // Ca sắp tới: từ hôm nay trở đi và chưa bị hủy
@@ -151,15 +153,18 @@ class HuongDanVienController extends Controller
     // Kiểm tra dữ liệu dùng chung cho thêm và sửa (giống LAB 05)
     private function validated(Request $request, ?HuongDanVien $huongDanVien = null): array
     {
+        // Số điện thoại và email chưa tồn tại (tác vụ 6 của biểu đồ "Thêm hướng dẫn viên")
         $emailRule = Rule::unique('huong_dan_vien', 'Email');
+        $sdtRule = Rule::unique('huong_dan_vien', 'SDT');
 
         if ($huongDanVien) {
             $emailRule->ignore($huongDanVien->MaHDV, 'MaHDV');
+            $sdtRule->ignore($huongDanVien->MaHDV, 'MaHDV');
         }
 
         return $request->validate([
             'TenHDV'    => ['required', 'string', 'max:50'],
-            'SDT'       => ['required', 'regex:/^0[0-9]{9}$/'],
+            'SDT'       => ['required', 'regex:/^0[0-9]{9}$/', $sdtRule],
             'Email'     => ['required', 'email', 'max:100', $emailRule],
             'GioiThieu' => ['nullable', 'string', 'max:1000'],
             'HinhAnh'   => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -168,6 +173,7 @@ class HuongDanVienController extends Controller
             'TenHDV.max'      => 'Tên tối đa 50 ký tự.',
             'SDT.required'    => 'Vui lòng nhập số điện thoại.',
             'SDT.regex'       => 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng số 0.',
+            'SDT.unique'      => 'Số điện thoại này đã được dùng cho hướng dẫn viên khác.',
             'Email.required'  => 'Vui lòng nhập email.',
             'Email.email'     => 'Email không đúng định dạng.',
             'Email.unique'    => 'Email này đã được dùng cho hướng dẫn viên khác.',

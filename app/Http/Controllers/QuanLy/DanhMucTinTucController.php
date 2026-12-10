@@ -4,11 +4,14 @@ namespace App\Http\Controllers\QuanLy;
 
 use App\Http\Controllers\Controller;
 use App\Models\DMTinTuc;
+use App\Models\TinTuc;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 // Quản lý danh mục tin tức (bảng dm_tin_tuc).
-// Danh sách và form thêm/sửa nằm chung một trang: index() mở form thêm, edit() mở form sửa.
+// - index/edit : danh sách + form thêm/sửa trên cùng một trang
+// - show       : xem các bài viết thuộc danh mục
+// - chuyen     : chuyển bài viết sang danh mục khác (để có thể xóa danh mục cũ)
 class DanhMucTinTucController extends Controller
 {
     // Danh sách + form thêm mới
@@ -25,8 +28,28 @@ class DanhMucTinTucController extends Controller
     {
         $danhMuc = DMTinTuc::create($this->validated($request));
 
-        return redirect()->route('quanly.danh-muc-tin-tuc.index')
+        // Quay lại đúng trang đã gửi form (trang Danh mục tin hoặc ô "Thêm danh mục" ở trang Bài viết)
+        return back()
             ->with('status', "Đã thêm danh mục \"{$danhMuc->TenDM}\".");
+    }
+
+    // Xem các bài viết thuộc danh mục
+    public function show(Request $request, DMTinTuc $danhMuc)
+    {
+        $tuKhoa = trim((string) $request->query('tu_khoa'));
+
+        $baiViets = $danhMuc->tinTucs()
+            ->with('nhanVien')
+            ->when($tuKhoa !== '', fn ($q) => $q->where('TenTT', 'like', "%{$tuKhoa}%"))
+            ->orderByDesc('NgayTao')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('quanly.danh-muc-tin-tuc.show', [
+            'danhMuc'   => $danhMuc->loadCount('tinTucs'),
+            'baiViets'  => $baiViets,
+            'danhMucKhac' => DMTinTuc::where('MaDM', '!=', $danhMuc->MaDM)->orderBy('TenDM')->get(),
+        ]);
     }
 
     // Danh sách + form sửa (Route Model Binding: Laravel tự tìm theo MaDM trên URL)
@@ -47,11 +70,38 @@ class DanhMucTinTucController extends Controller
             ->with('status', "Đã cập nhật danh mục \"{$danhMuc->TenDM}\".");
     }
 
+    // Chuyển bài viết (đã chọn, hoặc tất cả) sang danh mục khác
+    public function chuyen(Request $request, DMTinTuc $danhMuc)
+    {
+        $data = $request->validate([
+            'MaDMMoi'  => ['required', Rule::exists('dm_tin_tuc', 'MaDM'), Rule::notIn([$danhMuc->MaDM])],
+            'tat_ca'   => ['nullable', 'boolean'],
+            'MaTT'     => ['required_without:tat_ca', 'array'],
+            'MaTT.*'   => ['integer'],
+        ], [
+            'MaDMMoi.required'      => 'Vui lòng chọn danh mục muốn chuyển tới.',
+            'MaDMMoi.exists'        => 'Danh mục muốn chuyển tới không tồn tại.',
+            'MaDMMoi.not_in'        => 'Hãy chọn một danh mục khác danh mục hiện tại.',
+            'MaTT.required_without' => 'Vui lòng tích chọn ít nhất một bài viết cần chuyển.',
+        ]);
+
+        $truyVan = TinTuc::where('MaDM', $danhMuc->MaDM);
+        if (! $request->boolean('tat_ca')) {
+            $truyVan->whereIn('MaTT', $data['MaTT']);
+        }
+        $soBai = $truyVan->update(['MaDM' => $data['MaDMMoi']]);
+        $tenMoi = DMTinTuc::find($data['MaDMMoi'])->TenDM;
+
+        return redirect()->route('quanly.danh-muc-tin-tuc.show', $danhMuc)
+            ->with('status', "Đã chuyển {$soBai} bài viết sang danh mục \"{$tenMoi}\".");
+    }
+
     // Xóa danh mục: chỉ xóa được khi chưa có bài viết nào thuộc danh mục
     public function destroy(DMTinTuc $danhMuc)
     {
         if ($danhMuc->tinTucs()->exists()) {
-            return back()->with('error', "Không thể xóa \"{$danhMuc->TenDM}\" vì đang có bài viết. Hãy chuyển các bài viết sang danh mục khác trước.");
+            return redirect()->route('quanly.danh-muc-tin-tuc.show', $danhMuc)
+                ->with('error', "Không thể xóa \"{$danhMuc->TenDM}\" vì đang có bài viết. Hãy chuyển các bài viết bên dưới sang danh mục khác rồi xóa lại.");
         }
 
         $danhMuc->delete();
@@ -67,6 +117,7 @@ class DanhMucTinTucController extends Controller
 
         return DMTinTuc::query()
             ->withCount('tinTucs')
+            ->withMax('tinTucs as bai_moi_nhat', 'NgayTao')
             ->when($tuKhoa !== '', fn ($q) => $q->where('TenDM', 'like', "%{$tuKhoa}%"))
             ->orderBy('MaDM')
             ->paginate(10)

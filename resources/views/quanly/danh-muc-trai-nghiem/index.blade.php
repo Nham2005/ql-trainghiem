@@ -5,9 +5,15 @@
 @section('content')
     <div class="page-head">
         <div>
-            <div class="breadcrumb"><a href="{{ route('manager.dashboard') }}">Quản lý</a><span>›</span><span class="hien-tai">Danh mục trải nghiệm</span></div>
+            <div class="breadcrumb">
+                <a href="{{ route('manager.dashboard') }}">Quản lý</a><span>›</span>
+                <a href="{{ route('quanly.danh-muc-trai-nghiem.index') }}" @class(['hien-tai' => ! $danhMuc])>Danh mục trải nghiệm</a>
+                @if ($danhMuc)
+                    <span>›</span><span class="hien-tai">Sửa “{{ $danhMuc->TenDM }}”</span>
+                @endif
+            </div>
             <h1>Danh mục trải nghiệm</h1>
-            <p>Nhóm các hoạt động trải nghiệm theo loại hình làng nghề.</p>
+            <p>Nhóm các hoạt động trải nghiệm theo loại hình làng nghề. Bấm vào tên danh mục để xem các hoạt động bên trong.</p>
         </div>
     </div>
 
@@ -40,22 +46,23 @@
                         @forelse ($danhMucs as $dm)
                             <tr>
                                 <td class="ma">DM{{ str_pad($dm->MaDM, 2, '0', STR_PAD_LEFT) }}</td>
-                                <td><strong>{{ $dm->TenDM }}</strong></td>
+                                <td><a href="{{ route('quanly.danh-muc-trai-nghiem.show', $dm) }}" style="text-decoration: none;"><strong>{{ $dm->TenDM }}</strong></a></td>
                                 <td class="rong-ngan"><span class="nho" style="margin: 0;">{{ $dm->MoTa ?: '—' }}</span></td>
                                 <td><span class="tag-so">{{ $dm->hoat_dongs_count }} hoạt động</span></td>
                                 <td>
                                     <div class="thao-tac">
+                                        <a class="icon-btn" href="{{ route('quanly.danh-muc-trai-nghiem.show', $dm) }}" title="Xem hoạt động trong danh mục">
+                                            @include('quanly.partials.icon', ['ten' => 'xem'])
+                                        </a>
                                         <a class="icon-btn" href="{{ route('quanly.danh-muc-trai-nghiem.edit', $dm) }}" title="Sửa">
                                             @include('quanly.partials.icon', ['ten' => 'sua'])
                                         </a>
                                         <form method="POST" action="{{ route('quanly.danh-muc-trai-nghiem.destroy', $dm) }}"
-                                              data-hoi="Xóa danh mục “{{ $dm->TenDM }}”? Thao tác này không thể hoàn tác."
-                                              onsubmit="return confirm(this.dataset.hoi)">
+                                              data-tieu-de="Xóa danh mục trải nghiệm" data-nut="Xóa"
+                                              data-xac-nhan="Xóa danh mục “{{ $dm->TenDM }}”? Thao tác này không thể hoàn tác.">
                                             @csrf
                                             @method('DELETE')
-                                            <button class="icon-btn do" type="submit"
-                                                    title="{{ $dm->hoat_dongs_count > 0 ? 'Đang có hoạt động, không thể xóa' : 'Xóa' }}"
-                                                    @disabled($dm->hoat_dongs_count > 0)>
+                                            <button class="icon-btn do" type="submit" title="Xóa">
                                                 @include('quanly.partials.icon', ['ten' => 'xoa'])
                                             </button>
                                         </form>
@@ -92,7 +99,7 @@
                     <div style="display: grid; gap: 18px;">
                         <div class="field">
                             <label for="TenDM">Tên danh mục <span class="bat-buoc">*</span></label>
-                            <input id="TenDM" name="TenDM" type="text" maxlength="100" required autofocus
+                            <input id="TenDM" name="TenDM" type="text" maxlength="100" required @if ($danhMuc) autofocus @endif
                                    @class(['input', 'is-invalid' => $errors->has('TenDM')])
                                    value="{{ old('TenDM', $danhMuc?->TenDM) }}" placeholder="VD: Điêu khắc – Chạm gỗ">
                             @error('TenDM')
@@ -118,14 +125,14 @@
                             {{ $danhMuc ? 'Lưu thay đổi' : 'Thêm danh mục' }}
                         </button>
                         @if ($danhMuc)
-                            <a class="btn btn-light btn-block" href="{{ route('quanly.danh-muc-trai-nghiem.index') }}">Hủy sửa</a>
+                            <a class="btn btn-light btn-block" href="{{ route('quanly.danh-muc-trai-nghiem.index') }}">Hủy</a>
                         @endif
                     </div>
                 </form>
 
-                <div class="alert warn" style="margin-top: 20px;">
-                    @include('quanly.partials.icon', ['ten' => 'canh-bao'])
-                    <p>Không thể xóa danh mục đang có hoạt động. Hãy chuyển các hoạt động sang danh mục khác trước.</p>
+                <div class="alert info" style="margin-top: 20px;">
+                    @include('quanly.partials.icon', ['ten' => 'thong-tin'])
+                    <p>Danh mục đang có hoạt động thì chưa xóa được. Mở danh mục, chuyển các hoạt động sang danh mục khác rồi xóa lại.</p>
                 </div>
             </div>
         </section>
