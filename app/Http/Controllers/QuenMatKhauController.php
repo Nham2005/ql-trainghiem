@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rule;
 use Throwable;
 
 // Quên mật khẩu bằng mã OTP gửi qua email, gồm 3 bước:
@@ -30,35 +29,22 @@ class QuenMatKhauController extends Controller
     public function guiMa(Request $request)
     {
         $data = $request->validate([
-            'Email'  => ['required', 'email', 'max:100'],
-            // Chỉ gửi lên khi email có ở cả 2 loại tài khoản và người dùng đã chọn
-            'LoaiTK' => ['nullable', Rule::in(['khach', 'nhanvien'])],
+            'Email' => ['required', 'email', 'max:100'],
         ], [
             'Email.required' => 'Vui lòng nhập email.',
             'Email.email'    => 'Email không đúng định dạng.',
             'Email.max'      => 'Email tối đa 100 ký tự.',
-            'LoaiTK.in'      => 'Loại tài khoản không hợp lệ.',
         ]);
 
-        $loai = $data['LoaiTK'] ?? null;
-
-        // Tự nhận diện loại tài khoản nếu người dùng chưa chọn
-        if ($loai === null) {
-            $laKhach = $this->timTaiKhoan('khach', $data['Email']) !== null;
-            $laNhanVien = $this->timTaiKhoan('nhanvien', $data['Email']) !== null;
-
-            if ($laKhach && $laNhanVien) {
-                // Email có ở cả 2 bảng: quay lại để người dùng chọn loại tài khoản
-                return back()
-                    ->withInput()
-                    ->with('can_chon_loai', true)
-                    ->with('status', 'Email này có cả tài khoản khách hàng và nhân viên. Vui lòng chọn tài khoản cần đặt lại mật khẩu.');
-            }
-
-            $loai = $laNhanVien ? 'nhanvien' : 'khach';
-        }
-
+        // Mỗi email chỉ thuộc một loại tài khoản: tìm ở bảng nhân viên trước, rồi đến khách hàng
+        // (cùng thứ tự ưu tiên với trang đăng nhập)
+        $loai = 'nhanvien';
         $taiKhoan = $this->timTaiKhoan($loai, $data['Email']);
+
+        if (! $taiKhoan) {
+            $loai = 'khach';
+            $taiKhoan = $this->timTaiKhoan($loai, $data['Email']);
+        }
 
         if (! $taiKhoan) {
             return back()

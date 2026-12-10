@@ -24,7 +24,7 @@ class XacThucController extends Controller
                 'HoTen' => 'required|max:50',
 
                 // Email: bắt buộc nhập | phải đúng định dạng email | không được trùng với cột Email trong bảng khach_hang
-                'Email' => 'required|email|unique:khach_hang,Email',
+                'Email' => 'required|email|unique:khach_hang,Email|unique:nhan_vien,Email',
 
                 // SDT: bắt buộc nhập | Bắt đầu bằng số 0, theo sau là đúng 9 chữ số (tổng 10 số)
                 'SDT' => ['required', 'regex:/^0[0-9]{9}$/'],

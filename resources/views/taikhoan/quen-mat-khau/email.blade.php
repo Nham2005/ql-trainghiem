@@ -17,23 +17,6 @@
             </div>
         </div>
 
-        {{-- Chỉ hiện khi email có cả tài khoản khách hàng và nhân viên --}}
-        @if (session('can_chon_loai') || old('LoaiTK'))
-            <div class="form-field">
-                <label>Đặt lại mật khẩu cho tài khoản</label>
-                <div style="display: flex; gap: 22px; font-size: 14px;">
-                    <label class="remember-option" for="LoaiTK-khach">
-                        <input id="LoaiTK-khach" type="radio" name="LoaiTK" value="khach" required @checked(old('LoaiTK') === 'khach')>
-                        <span>Khách hàng</span>
-                    </label>
-                    <label class="remember-option" for="LoaiTK-nhanvien">
-                        <input id="LoaiTK-nhanvien" type="radio" name="LoaiTK" value="nhanvien" @checked(old('LoaiTK') === 'nhanvien')>
-                        <span>Nhân viên</span>
-                    </label>
-                </div>
-            </div>
-        @endif
-
         <button class="login-button" type="submit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
             <span>Gửi mã xác thực</span>
