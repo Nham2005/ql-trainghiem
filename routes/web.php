@@ -3,6 +3,10 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\QuanLy\DanhMucTinTucController;
+use App\Http\Controllers\QuanLy\DanhMucTraiNghiemController;
+use App\Http\Controllers\QuanLy\HuongDanVienController;
+use App\Http\Controllers\QuanLy\KhuyenMaiController;
 use App\Http\Controllers\QuenMatKhauController;
 use App\Http\Controllers\XacThucController;
 use App\Http\Middleware\EnsureUserRole;
@@ -71,3 +75,34 @@ Route::prefix('noi-bo')->middleware('auth:staff')->group(function (): void {
     Route::get('/quan-ly', [DashboardController::class, 'staff'])->middleware(EnsureUserRole::class . ':manager')->name('manager.dashboard');
     Route::get('/nhan-vien', [DashboardController::class, 'staff'])->middleware(EnsureUserRole::class . ':employee')->name('employee.dashboard');
 });
+
+// 5. KHU VỰC QUẢN LÝ (chỉ tài khoản có vai trò Quản lý)
+//    Mỗi chức năng một Route::resource (giống LAB 05). Tên route: quanly.<chuc-nang>.<hanh-dong>
+Route::prefix('noi-bo/quan-ly')
+    ->name('quanly.')
+    ->middleware(['auth:staff', EnsureUserRole::class . ':manager'])
+    ->group(function (): void {
+        // Hướng dẫn viên: không xóa, chỉ chuyển "Ngừng hoạt động" (lịch tổ chức đang tham chiếu tới HDV)
+        Route::resource('huong-dan-vien', HuongDanVienController::class)
+            ->except(['destroy'])
+            ->parameters(['huong-dan-vien' => 'huongDanVien']);
+        Route::patch('huong-dan-vien/{huongDanVien}/trang-thai', [HuongDanVienController::class, 'doiTrangThai'])
+            ->name('huong-dan-vien.trang-thai');
+
+        // Danh mục trải nghiệm: danh sách và form thêm/sửa nằm chung một trang
+        Route::resource('danh-muc-trai-nghiem', DanhMucTraiNghiemController::class)
+            ->except(['create', 'show'])
+            ->parameters(['danh-muc-trai-nghiem' => 'danhMuc']);
+
+        // Khuyến mãi
+        Route::resource('khuyen-mai', KhuyenMaiController::class)
+            ->except(['show'])
+            ->parameters(['khuyen-mai' => 'khuyenMai']);
+        Route::patch('khuyen-mai/{khuyenMai}/ket-thuc', [KhuyenMaiController::class, 'ketThuc'])
+            ->name('khuyen-mai.ket-thuc');
+
+        // Danh mục tin tức: danh sách và form thêm/sửa nằm chung một trang
+        Route::resource('danh-muc-tin-tuc', DanhMucTinTucController::class)
+            ->except(['create', 'show'])
+            ->parameters(['danh-muc-tin-tuc' => 'danhMuc']);
+    });

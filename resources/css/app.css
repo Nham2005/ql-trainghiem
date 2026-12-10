@@ -6,12 +6,12 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Be Vietnam Pro', 'Segoe UI', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 :root {
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: var(--font-sans);
     color: #241312;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -103,7 +103,7 @@ body.auth-page {
 .recovery-card { text-align: center; }
 .recovery-copy { margin-bottom: 26px; line-height: 1.7; }
 .recovery-back { margin-top: 0; }
-.portal-layout { min-height: 100vh; margin: 0; display: flex; background: #f7f5f2; color: #281b18; font-family: 'Segoe UI', Arial, sans-serif; }
+.portal-layout { min-height: 100vh; margin: 0; display: flex; background: #f7f5f2; color: #281b18; font-family: var(--font-sans); }
 .portal-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 2; display: flex; flex-direction: column; width: 250px; padding: 25px 16px 18px; background: #781217; color: #fff; }
 .portal-brand { display: flex; align-items: center; gap: 11px; margin: 0 3px 38px; color: inherit; text-decoration: none; }
 .portal-brand-seal { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; border: 2px solid #e4b846; border-radius: 50%; background: #9a4a12; color: #ffe2a0; font-size: 22px; }
