@@ -4,10 +4,13 @@
 
 @php
     $menuItems = [
+        ['label' => 'Danh mục trải nghiệm', 'icon' => '▧', 'route' => 'quanly.danh-muc-trai-nghiem.index'],
         ['label' => 'Hoạt động trải nghiệm', 'icon' => '✦'],
         ['label' => 'Lịch tổ chức', 'icon' => '▦'],
-        ['label' => 'Hướng dẫn viên', 'icon' => '♧'],
-        ['label' => 'Khuyến mãi & tin tức', 'icon' => '▤'],
+        ['label' => 'Hướng dẫn viên', 'icon' => '♧', 'route' => 'quanly.huong-dan-vien.index'],
+        ['label' => 'Khuyến mãi', 'icon' => '%', 'route' => 'quanly.khuyen-mai.index'],
+        ['label' => 'Danh mục tin tức', 'icon' => '▤', 'route' => 'quanly.danh-muc-tin-tuc.index'],
+        ['label' => 'Tin tức', 'icon' => '✎'],
         ['label' => 'Báo cáo kinh doanh', 'icon' => '↗'],
     ];
 @endphp
