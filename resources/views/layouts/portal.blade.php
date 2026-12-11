@@ -20,10 +20,16 @@
                 <span class="nav-symbol">⌂</span><span>Trang chủ</span>
             </a>
             @foreach ($menuItems as $item)
-                <span class="portal-nav-item is-disabled" aria-disabled="true" title="Chức năng sẽ được triển khai ở bước tiếp theo">
-                    <span class="nav-symbol">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>
-                    <small>Sắp có</small>
-                </span>
+                @if (!empty($item['url']))
+                    <a class="portal-nav-item" href="{{ $item['url'] }}">
+                        <span class="nav-symbol">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>
+                    </a>
+                @else
+                    <span class="portal-nav-item is-disabled" aria-disabled="true" title="Chức năng sẽ được triển khai ở bước tiếp theo">
+                        <span class="nav-symbol">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span>
+                        <small>Sắp có</small>
+                    </span>
+                @endif
             @endforeach
         </nav>
         <div class="sidebar-bottom">

@@ -1,0 +1,217 @@
+﻿@extends('layouts.quanly')
+@section('title', 'Lịch tổ chức')
+
+@section('content')
+
+    {{-- Tiêu đề + nút thêm --}}
+    <div class="page-head">
+        <div>
+            <div class="breadcrumb">
+                <a href="{{ route('manager.dashboard') }}">Quản lý</a>
+                <span>›</span>
+                <span class="hien-tai">Lịch tổ chức</span>
+            </div>
+            <h1>Lịch tổ chức</h1>
+            <p>Quản lý các ca tổ chức trải nghiệm: thêm mới, chỉnh sửa và theo dõi tình trạng chỗ.</p>
+        </div>
+        <a href="{{ route('quanly.lich-to-chuc.create') }}" class="btn btn-primary">
+            @include('quanly.partials.icon', ['ten' => 'them'])
+            Thêm lịch
+        </a>
+    </div>
+
+    {{-- Thông báo --}}
+    @if (session('status'))
+        <div class="alert ok">
+            @include('quanly.partials.icon', ['ten' => 'ok'])
+            {{ session('status') }}
+        </div>
+    @endif
+    @if (session('loi'))
+        <div class="alert error">
+            @include('quanly.partials.icon', ['ten' => 'canh-bao'])
+            {{ session('loi') }}
+        </div>
+    @endif
+
+    {{-- Bảng: toolbar + danh sách --}}
+    <section class="card">
+
+        {{-- Thanh lọc --}}
+        <form id="form-loc" method="GET" action="{{ route('quanly.lich-to-chuc.index') }}" class="toolbar">
+
+            {{-- Nút tìm + ô tìm kiếm --}}
+            <button class="btn btn-light" type="submit">
+                @include('quanly.partials.icon', ['ten' => 'tim'])
+                Tìm
+            </button>
+            <div class="search">
+                @include('quanly.partials.icon', ['ten' => 'tim'])
+                <input class="input" type="search" name="tu_khoa"
+                       value="{{ request('tu_khoa') }}"
+                       placeholder="Tìm theo tên trải nghiệm...">
+            </div>
+
+            {{-- Dropdown lọc trải nghiệm --}}
+            <div class="cus-select" data-name="MaTN">
+                <button type="button" class="cus-select__btn" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="cus-select__label">
+                        {{ request('MaTN') ? ($hoatDongs->firstWhere('MaTN', request('MaTN'))?->TenTN ?? 'Trải nghiệm: Tất cả') : 'Trải nghiệm: Tất cả' }}
+                    </span>
+                    @include('quanly.partials.icon', ['ten' => 'mui-ten'])
+                </button>
+                <ul class="cus-select__list" role="listbox">
+                    @foreach ($hoatDongs as $hd)
+                        <li class="cus-select__item @if(request('MaTN') == $hd->MaTN) is-selected @endif"
+                            data-value="{{ $hd->MaTN }}" role="option">{{ $hd->TenTN }}</li>
+                    @endforeach
+                </ul>
+                <input type="hidden" name="MaTN" value="{{ request('MaTN') }}">
+            </div>
+
+            {{-- Dropdown lọc trạng thái --}}
+            <div class="cus-select" data-name="trang_thai">
+                <button type="button" class="cus-select__btn" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="cus-select__label">
+                        {{ request('trang_thai') ? 'Trạng thái: ' . request('trang_thai') : 'Trạng thái: Tất cả' }}
+                    </span>
+                    @include('quanly.partials.icon', ['ten' => 'mui-ten'])
+                </button>
+                <ul class="cus-select__list" role="listbox">
+                    @foreach (['Còn chỗ','Hết chỗ','Đã hủy'] as $tt)
+                        <li class="cus-select__item @if(request('trang_thai') === $tt) is-selected @endif"
+                            data-value="{{ $tt }}" role="option">{{ $tt }}</li>
+                    @endforeach
+                </ul>
+                <input type="hidden" name="trang_thai" value="{{ request('trang_thai') }}">
+            </div>
+
+            {{-- Lọc khoảng ngày --}}
+            <div class="khoang-ngay">
+                <div class="ngay-picker" data-name="tu_ngay">
+                    <button type="button" class="ngay-picker__btn" aria-haspopup="true" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
+                        <span class="ngay-picker__label">{{ request('tu_ngay') ? \Carbon\Carbon::parse(request('tu_ngay'))->format('d/m/Y') : 'Từ ngày' }}</span>
+                        @include('quanly.partials.icon', ['ten' => 'mui-ten'])
+                    </button>
+                    <input type="hidden" name="tu_ngay" value="{{ request('tu_ngay') }}">
+                    <div class="ngay-picker__popup" role="dialog" aria-hidden="true"></div>
+                </div>
+
+                <span class="khoang-ngay__sep">—</span>
+
+                <div class="ngay-picker" data-name="den_ngay">
+                    <button type="button" class="ngay-picker__btn" aria-haspopup="true" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
+                        <span class="ngay-picker__label">{{ request('den_ngay') ? \Carbon\Carbon::parse(request('den_ngay'))->format('d/m/Y') : 'Đến ngày' }}</span>
+                        @include('quanly.partials.icon', ['ten' => 'mui-ten'])
+                    </button>
+                    <input type="hidden" name="den_ngay" value="{{ request('den_ngay') }}">
+                    <div class="ngay-picker__popup" role="dialog" aria-hidden="true"></div>
+                </div>
+            </div>
+
+            @if (request()->anyFilled(['tu_khoa','MaTN','trang_thai','tu_ngay','den_ngay']))
+                <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.index') }}">Bỏ lọc</a>
+            @endif
+
+        </form>
+
+        {{-- Lỗi khoảng ngày --}}
+        <div id="ngay-loi" class="ngay-loi" style="display:none;padding:6px 18px 0;">
+            @include('quanly.partials.icon', ['ten' => 'canh-bao'])
+            <span>Ngày bắt đầu phải trước ngày kết thúc.</span>
+        </div>
+
+        {{-- Bảng danh sách --}}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Mã</th>
+                        <th>Hoạt động trải nghiệm</th>
+                        <th>Ngày diễn ra</th>
+                        <th>Giờ bắt đầu</th>
+                        <th>Hướng dẫn viên</th>
+                        <th>Chỗ đã đặt / Tối đa</th>
+                        <th>Trạng thái</th>
+                        <th class="cot-thao-tac">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($lichs as $lich)
+                        @php
+                            $daDat  = (int) ($lich->da_dat ?? 0);
+                            $conLai = $lich->SoChoToiDa - $daDat;
+                            $pill   = match ($lich->TrangThai) {
+                                'Còn chỗ' => 'xanh',
+                                'Hết chỗ' => 'vang',
+                                default   => 'xam',
+                            };
+                        @endphp
+                        <tr>
+                            <td class="ma"><strong>#{{ $lich->MaLich }}</strong></td>
+                            <td>{{ $lich->hoatDong?->TenTN ?? '—' }}</td>
+                            <td>{{ $lich->NgayDienRa?->format('d/m/Y') }}</td>
+                            <td>{{ substr((string) $lich->GioBD, 0, 5) }}</td>
+                            <td>{{ $lich->huongDanVien?->TenHDV ?? '—' }}</td>
+                            <td>
+                                {{ $daDat }} / {{ $lich->SoChoToiDa }}
+                                @if ($conLai <= 0)
+                                    <span class="tag-so do" style="margin-left:4px">Hết</span>
+                                @elseif ($conLai <= 3)
+                                    <span class="tag-so" style="margin-left:4px">Còn {{ $conLai }}</span>
+                                @endif
+                            </td>
+                            <td><span class="pill {{ $pill }}">{{ $lich->TrangThai }}</span></td>
+                            <td>
+                                <div class="thao-tac">
+                                    <a class="icon-btn"
+                                       href="{{ route('quanly.lich-to-chuc.show', $lich) }}"
+                                       title="Xem chi tiết">
+                                        @include('quanly.partials.icon', ['ten' => 'xem'])
+                                    </a>
+                                    <a class="icon-btn"
+                                       href="{{ route('quanly.lich-to-chuc.edit', $lich) }}"
+                                       title="Sửa">
+                                        @include('quanly.partials.icon', ['ten' => 'sua'])
+                                    </a>
+                                    <form method="POST"
+                                          action="{{ route('quanly.lich-to-chuc.destroy', $lich) }}"
+                                          data-tieu-de="Xóa lịch tổ chức"
+                                          data-nut="Xóa"
+                                          data-xac-nhan="Xóa lịch #{{ $lich->MaLich }}? Thao tác này không thể hoàn tác.">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="icon-btn do" type="submit" title="Xóa">
+                                            @include('quanly.partials.icon', ['ten' => 'xoa'])
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="empty">
+                                @include('quanly.partials.icon', ['ten' => 'trong'])
+                                Chưa có lịch tổ chức nào{{ request()->anyFilled(['tu_khoa','MaTN','trang_thai','thang']) ? ' khớp với bộ lọc' : '' }}.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @include('quanly.partials.phan-trang', ['dsTrang' => $lichs, 'donVi' => 'ca tổ chức'])
+    </section>
+
+@endsection
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/lich-to-chuc.css') }}">
+@endpush
+
+@push('scripts')
+
+<script src="{{ asset('js/lich-to-chuc.js') }}" defer></script>
+@endpush

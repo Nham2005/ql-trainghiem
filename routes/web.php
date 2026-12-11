@@ -8,6 +8,7 @@ use App\Http\Controllers\QuanLy\DanhMucTinTucController;
 use App\Http\Controllers\QuanLy\DanhMucTraiNghiemController;
 use App\Http\Controllers\QuanLy\HuongDanVienController;
 use App\Http\Controllers\QuanLy\KhuyenMaiController;
+use App\Http\Controllers\QuanLy\LichToChucController;
 use App\Http\Controllers\QuanLy\NhanVienController;
 use App\Http\Controllers\QuanLy\TinTucController;
 use App\Http\Controllers\QuanLy\TongQuanController;
@@ -31,12 +32,10 @@ Route::middleware('guest:web,staff')->group(function (): void {
     Route::post('/dang-nhap', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('login.store');
-
     Route::get('/dang-ky', [XacThucController::class, 'hienThiDangKy'])->name('dangky');
     Route::post('/dang-ky', [XacThucController::class, 'xuLyDangKy'])
         ->middleware('throttle:5,1')
         ->name('dangky.xuly');
-
     // Quên mật khẩu bằng mã OTP gửi qua email
     Route::controller(QuenMatKhauController::class)->prefix('quen-mat-khau')->group(function (): void {
         Route::get('/', 'formEmail')->name('password.request');
@@ -51,7 +50,6 @@ Route::middleware('guest:web,staff')->group(function (): void {
 // 2B. CÁC CHỨC NĂNG DÙNG CHUNG CHO CẢ 4 VAI TRÒ ĐÃ ĐĂNG NHẬP (web + staff)
 Route::middleware('auth:web,staff')->group(function (): void {
     Route::post('/dang-xuat', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
-
     // Hồ sơ & Đổi mật khẩu dùng chung cho cả 4 vai trò
     Route::prefix('tai-khoan')->group(function (): void {
         Route::get('/ho-so', [TaiKhoanController::class, 'hienThiHoSo'])->name('taikhoan.hoso');
@@ -63,7 +61,6 @@ Route::middleware('auth:web,staff')->group(function (): void {
 // 3. KHU VỰC KHÁCH HÀNG (Bắt buộc đăng nhập guard web)
 Route::middleware('auth:web')->group(function (): void {
     Route::get('/khach-hang', [KhachHangController::class, 'donDatLich'])->name('customer.dashboard');
-
     // Các chức năng quản lý của Khách hàng
     Route::prefix('khach-hang')->group(function (): void {
         Route::get('/ho-so', [TaiKhoanController::class, 'hienThiHoSo'])->name('khachhang.hoso');
@@ -74,23 +71,19 @@ Route::middleware('auth:web')->group(function (): void {
         Route::post('/tin-nhan', [KhachHangController::class, 'guiTinNhan'])->name('khachhang.tinnhan.gui');
         Route::post('/danh-gia/{maDon}', [DatLichController::class, 'luuDanhGia'])->name('khachhang.danhgia');
     });
-
     // Đặt lịch trải nghiệm & Áp dụng khuyến mãi
     Route::get('/dat-lich/{maTN}', [DatLichController::class, 'hienThiForm'])->name('datlich.create');
     Route::post('/dat-lich/{maTN}', [DatLichController::class, 'luuDonDat'])->name('datlich.store');
-
     // Thanh toán trực tuyến (VNPay & VietQR)
     Route::get('/thanh-toan/{maDon}', [DatLichController::class, 'trangThanhToan'])->name('thanhtoan.show');
     Route::post('/thanh-toan/{maDon}/vnpay', [DatLichController::class, 'thanhToanVNPay'])->name('thanhtoan.vnpay');
     Route::get('/thanh-toan-vnpay-return', [DatLichController::class, 'ketQuaVNPay'])->name('thanhtoan.vnpay.return');
     Route::post('/thanh-toan/{maDon}/qr', [DatLichController::class, 'xacNhanQR'])->name('thanhtoan.qr');
-
     // Route gửi tin nhắn nhanh từ bong bóng chat
     Route::post('/gui-tin-nhan', function (\Illuminate\Http\Request $request) {
         $request->validate([
             'NoiDung' => 'required|string|max:500',
         ]);
-
         \App\Models\TinNhan::create([
             'MaKH'     => \Illuminate\Support\Facades\Auth::guard('web')->id(),
             'MaNV'     => \App\Models\NhanVien::first()?->MaNV,
@@ -98,7 +91,70 @@ Route::middleware('auth:web')->group(function (): void {
             'NoiDung'  => $request->NoiDung,
             'ThoiGian' => now(),
         ]);
-
         return back()->with('mo_chat', true);
     })->name('tinnhan.gui');
 });
+
+// 4. KHU VỰC NỘI BỘ 3 VAI TRÒ (Admin, Quản lý, Nhân viên)
+Route::prefix('noi-bo')->middleware('auth:staff')->group(function (): void {
+    Route::get('/admin', [DashboardController::class, 'staff'])
+        ->middleware(EnsureUserRole::class . ':admin')
+        ->name('admin.dashboard');
+    // Trang Tổng quan của Quản lý dùng chung layout khu quản lý (layouts/quanly.blade.php)
+    Route::get('/quan-ly', [TongQuanController::class, 'index'])
+        ->middleware(EnsureUserRole::class . ':manager')
+        ->name('manager.dashboard');
+    Route::get('/nhan-vien', [DashboardController::class, 'staff'])
+        ->middleware(EnsureUserRole::class . ':employee')
+        ->name('employee.dashboard');
+});
+
+// 5. KHU VỰC QUẢN LÝ (chỉ tài khoản có vai trò Quản lý)
+//    Mỗi chức năng một Route::resource (giống LAB 05). Tên route: quanly.<chuc-nang>.<hanh-dong>
+Route::prefix('noi-bo/quan-ly')
+    ->name('quanly.')
+    ->middleware(['auth:staff', EnsureUserRole::class . ':manager'])
+    ->group(function (): void {
+        // Nhân viên (mockup B02): Quản lý chỉ được XEM (thêm / sửa / khóa tài khoản do Admin thực hiện)
+        Route::resource('nhan-vien', NhanVienController::class)
+            ->only(['index', 'show'])
+            ->parameters(['nhan-vien' => 'nhanVien']);
+
+        // Lịch tổ chức (phạm vi của bạn): xem, thêm, sửa, xóa ca tổ chức
+        Route::resource('lich-to-chuc', LichToChucController::class)
+            ->parameters(['lich-to-chuc' => 'lich']);
+
+        // Hướng dẫn viên: không xóa, chỉ chuyển "Ngừng hoạt động"
+        Route::resource('huong-dan-vien', HuongDanVienController::class)
+            ->except(['destroy'])
+            ->parameters(['huong-dan-vien' => 'huongDanVien']);
+        Route::patch('huong-dan-vien/{huongDanVien}/trang-thai', [HuongDanVienController::class, 'doiTrangThai'])
+            ->name('huong-dan-vien.trang-thai');
+
+        // Danh mục trải nghiệm
+        Route::resource('danh-muc-trai-nghiem', DanhMucTraiNghiemController::class)
+            ->except(['create'])
+            ->parameters(['danh-muc-trai-nghiem' => 'danhMuc']);
+        Route::patch('danh-muc-trai-nghiem/{danhMuc}/chuyen', [DanhMucTraiNghiemController::class, 'chuyen'])
+            ->name('danh-muc-trai-nghiem.chuyen');
+
+        // Khuyến mãi
+        Route::resource('khuyen-mai', KhuyenMaiController::class)
+            ->parameters(['khuyen-mai' => 'khuyenMai']);
+        Route::patch('khuyen-mai/{khuyenMai}/ket-thuc', [KhuyenMaiController::class, 'ketThuc'])
+            ->name('khuyen-mai.ket-thuc');
+
+        // Danh mục tin tức
+        Route::resource('danh-muc-tin-tuc', DanhMucTinTucController::class)
+            ->except(['create'])
+            ->parameters(['danh-muc-tin-tuc' => 'danhMuc']);
+        Route::patch('danh-muc-tin-tuc/{danhMuc}/chuyen', [DanhMucTinTucController::class, 'chuyen'])
+            ->name('danh-muc-tin-tuc.chuyen');
+
+        // Bài viết tin tức
+        Route::resource('tin-tuc', TinTucController::class)
+            ->parameters(['tin-tuc' => 'tinTuc']);
+
+        // Tài liệu hướng dẫn quản trị
+        Route::view('huong-dan', 'quanly.huong-dan')->name('huong-dan');
+    });

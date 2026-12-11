@@ -9,10 +9,35 @@
     @include('partials.font-chu')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: #e2a927;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            transition: color 0.2s, opacity 0.2s;
+        }
+        .back-home:hover { opacity: 0.8; }
+        .auth-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            width: min(100%, 480px);
+        }
+    </style>
 </head>
 <body class="auth-page">
     <main class="auth-shell">
-        <section class="auth-card" aria-labelledby="login-title">
+        <div class="auth-wrapper">
+            <a href="{{ url('/') }}" class="back-home">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                Về trang chủ
+            </a>
+            <section class="auth-card" aria-labelledby="login-title">
             <div class="brand-lockup" aria-label="Nét Việt, Trải nghiệm làng nghề">
                 <span class="brand-seal" aria-hidden="true"><span>✦</span></span>
                 <span class="brand-copy"><strong>Nét Việt</strong><small>TRẢI NGHIỆM VĂN HÓA</small></span>
@@ -74,6 +99,7 @@
             </form>
 
         </section>
+        </div>
     </main>
 
     <footer class="auth-footer">© {{ now()->year }} Nét Việt · Trải nghiệm văn hóa</footer>

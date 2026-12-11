@@ -26,6 +26,7 @@
 
     @include('partials.font-chu')
     <link rel="stylesheet" href="{{ asset('css/quan-ly.css') }}">
+    @stack('styles')
 </head>
 <body class="ql">
     <aside class="ql-sidebar">
