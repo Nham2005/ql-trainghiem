@@ -1,0 +1,144 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+.trang-chitiet-netviet {
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1C1917;
+}
+
+.font-playfair-nv {
+    font-family: 'Playfair Display', Georgia, serif !important;
+}
+
+/* Khung ảnh để trống sạch sẽ chờ ảnh thật từ storage */
+.khung-anh-trong {
+    background-color: #EFECE6;
+    border: 1px solid #E5E0D8;
+    position: relative;
+    overflow: hidden;
+}
+
+.khung-anh-trong img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Thanh 4 tab điều hướng cố định trên đầu khi cuộn */
+.tab-nv {
+    display: inline-block;
+    padding: 12px 2px;
+    border-bottom: 2px solid transparent !important;
+    color: #78716C;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.tab-nv:hover {
+    color: #9E1B1B;
+}
+
+.tab-nv.active {
+    color: #9E1B1B !important;
+    border-bottom: 2px solid #9E1B1B !important;
+    font-weight: 700;
+}
+
+/* Khoảng bù khi bấm tab lướt xuống để tiêu đề mục không bị thanh tab sticky che khuất */
+.khu-vuc-tab {
+    scroll-margin-top: 68px;
+}
+
+/* Nút tăng/giảm số lượng khách hình tròn mảnh */
+.nut-tron-sl {
+    width: 28px;
+    height: 28px;
+    border-radius: 9999px;
+    border: 1px solid #D6D3D1;
+    background: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: #57534E;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.nut-tron-sl:hover {
+    border-color: #9E1B1B;
+    color: #9E1B1B;
+    background: #FEF2F2;
+}
+
+/* Lưới lịch chọn ngày */
+.o-ngay-lich {
+    height: 32px;
+    border-radius: 7px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: all 0.15s ease;
+}
+
+.o-ngay-co-lich {
+    font-weight: 700;
+    color: #1C1917;
+    cursor: pointer;
+}
+
+.o-ngay-co-lich:hover {
+    background: #FEE2E2;
+    color: #9E1B1B;
+}
+
+.o-ngay-dang-chon {
+    background: #9E1B1B !important;
+    color: #FFFFFF !important;
+    font-weight: 700;
+}
+
+.cham-xanh-lich {
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: #10B981;
+    position: absolute;
+    bottom: 2px;
+}
+
+.o-ngay-dang-chon .cham-xanh-lich {
+    background: #FFFFFF;
+}
+
+/* Thẻ chọn ca khởi hành */
+.the-ca-item {
+    border: 1.5px solid #E7E5E4;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: #FFFFFF;
+}
+
+.the-ca-item:hover:not(.het-cho) {
+    border-color: #DC2626;
+}
+
+.the-ca-item.dang-chon {
+    border-color: #9E1B1B;
+    background: #FFF8F8;
+}
+
+.the-ca-item.het-cho {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #FAFAF9;
+}

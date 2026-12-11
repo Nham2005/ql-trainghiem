@@ -4,13 +4,14 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KhachHangController;
+use App\Http\Controllers\TinTucController;
 use App\Http\Controllers\QuanLy\DanhMucTinTucController;
 use App\Http\Controllers\QuanLy\DanhMucTraiNghiemController;
 use App\Http\Controllers\QuanLy\HuongDanVienController;
 use App\Http\Controllers\QuanLy\KhuyenMaiController;
 use App\Http\Controllers\QuanLy\LichToChucController;
 use App\Http\Controllers\QuanLy\NhanVienController;
-use App\Http\Controllers\QuanLy\TinTucController;
+use App\Http\Controllers\QuanLy\TinTucController as QuanLyTinTucController;
 use App\Http\Controllers\QuanLy\TongQuanController;
 use App\Http\Controllers\QuenMatKhauController;
 use App\Http\Controllers\TaiKhoanController;
@@ -23,8 +24,8 @@ use Illuminate\Support\Facades\Route;
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/trai-nghiem/{id}', [TraiNghiemController::class, 'chiTiet'])->name('trainghiem.chitiet');
-Route::get('/tin-tuc', [TraiNghiemController::class, 'danhSachTinTuc'])->name('tintuc.index');
-Route::get('/tin-tuc/{id}', [TraiNghiemController::class, 'chiTietTinTuc'])->name('tintuc.chitiet');
+Route::get('/tin-tuc', [TinTucController::class, 'index'])->name('tintuc.index');
+Route::get('/tin-tuc/{id}', [TinTucController::class, 'chiTiet'])->name('tintuc.chitiet');
 
 // 2. ĐĂNG NHẬP / ĐĂNG KÝ / QUÊN MẬT KHẨU (Chỉ dành cho khách chưa đăng nhập)
 Route::middleware('guest:web,staff')->group(function (): void {

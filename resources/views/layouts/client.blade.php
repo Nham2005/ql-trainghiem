@@ -89,7 +89,8 @@
                                 default => 'employee.dashboard',
                             };
                         @endphp
-                        <a href="{{ route($routeDashboard) }}" class="text-xs font-semibold text-white bg-nv-red px-3.5 py-2 rounded-lg hover:bg-nv-red-dark">
+                        <a href="{{ \Illuminate\Support\Facades\Route::has($routeDashboard) ? route($routeDashboard) : url('/') }}"
+                        class="text-xs font-semibold text-white bg-nv-red px-3.5 py-2 rounded-lg hover...">
                             <i class="fa-solid fa-gauge mr-1"></i> Trang quản trị ({{ $staff->HoTen }})
                         </a>
                         <form method="POST" action="{{ route('logout') }}" class="inline">
@@ -127,7 +128,8 @@
                         <button type="submit" class="w-full text-center border border-gray-300 py-2 rounded-lg text-sm">Đăng xuất</button>
                     </form>
                 @elseif(Auth::guard('staff')->check())
-                    <a href="{{ route($routeDashboard) }}" class="block text-center bg-nv-red text-white font-semibold py-2 rounded-lg text-sm mb-2">
+                    <a href="{{ \Illuminate\Support\Facades\Route::has($routeDashboard) ? route($routeDashboard) : url('/') }}"
+                    class="block text-center bg-nv-red text-white font-semibold py-2 rounded-lg text-sm mb-2">
                         Vào trang quản trị
                     </a>
                     <form method="POST" action="{{ route('logout') }}">

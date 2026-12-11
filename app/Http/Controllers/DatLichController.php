@@ -30,12 +30,10 @@ class DatLichController extends Controller
             $lich->cho_trong = KhachHangController::tinhChoTrong($lich);
         }
 
-        // Lấy danh sách khuyến mãi còn hạn để gợi ý cho khách chọn nhanh
-        $dsKhuyenMai = KhuyenMai::whereDate('NgayBD', '<=', Carbon::today())
-            ->whereDate('NgayKT', '>=', Carbon::today())
-            ->get();
+        $dsKhuyenMai = KhuyenMai::orderBy('DonToiThieu', 'asc')->get();
 
-        $maLichChon = $request->get('ma_lich');
+        // Nhận đúng tham số MaLich từ trang chi tiết truyền sang
+        $maLichChon = $request->get('MaLich', $request->get('ma_lich'));
 
         return view('client.dat_lich', compact('traiNghiem', 'cacLich', 'dsKhuyenMai', 'maLichChon'));
     }
@@ -85,15 +83,20 @@ class DatLichController extends Controller
                 return back()->withInput()->with('loi', "Mã khuyến mãi '$code' không tồn tại!");
             }
 
-            // Kiểm tra hạn sử dụng
-            $homNay = Carbon::now();
-            if (($km->NgayBD && $homNay->lt($km->NgayBD)) || ($km->NgayKT && $homNay->gt($km->NgayKT))) {
-                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' đã hết hạn hoặc chưa đến ngày áp dụng!");
+            // Kiểm tra trạng thái hoạt động (chấp nhận Đang áp dụng, Hoạt động, Đang diễn ra, Còn hiệu lực...)
+            $trangThai = mb_strtolower(trim((string) ($km->TrangThai ?? '')));
+            $trangThaiNgung = [
+                'ngừng áp dụng', 'tạm ngừng', 'ngừng hoạt động', 'ngưng hoạt động',
+                'hết hiệu lực', 'đã hủy', 'không hoạt động', '0', 'inactive', 'disabled'
+            ];
+            if ($trangThai !== '' && in_array($trangThai, $trangThaiNgung, true)) {
+                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' hiện không khả dụng!");
             }
 
-            // Kiểm tra trạng thái & đơn tối thiểu
-            if ($km->TrangThai && mb_strtolower($km->TrangThai) !== 'hoạt động' && mb_strtolower($km->TrangThai) !== 'đang diễn ra') {
-                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' hiện không khả dụng!");
+            // Kiểm tra hạn sử dụng (tính hết 23:59:59 của NgayKT)
+            $homNay = Carbon::now();
+            if (($km->NgayBD && $homNay->lt($km->NgayBD)) || ($km->NgayKT && $homNay->gt($km->NgayKT->copy()->endOfDay()))) {
+                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' đã hết hạn hoặc chưa đến ngày áp dụng!");
             }
 
             if ($tamTinh < ($km->DonToiThieu ?? 0)) {
@@ -110,6 +113,7 @@ class DatLichController extends Controller
                 $tienGiam = $km->SoTienGiam ?? 0;
             }
 
+            $tienGiam = min($tamTinh, max(0, round($tienGiam)));
             $maKM = $km->MaKM;
         }
 
@@ -131,7 +135,6 @@ class DatLichController extends Controller
             'TrangThai'   => 'Chờ thanh toán',
         ]);
 
-        // Chuyển sang trang Thanh toán trực tuyến
         return redirect()->route('thanhtoan.show', $don->MaDon);
     }
 
