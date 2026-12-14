@@ -175,9 +175,19 @@
 
             @foreach($diaDiems as $idx => $dd)
                 <a href="{{ route('home', ['dia_diem' => $dd->TenTinh]) }}#trai-nghiem"
-                   class="group relative h-44 rounded-2xl overflow-hidden bg-gradient-to-t {{ $bgColors[$idx % count($bgColors)] }} p-6 flex flex-col justify-end text-white shadow">
-                    <h3 class="font-serif text-xl font-bold group-hover:text-nv-gold transition">{{ $dd->TenTinh }}</h3>
-                    <p class="text-xs text-white/80 mt-1">{{ $dd->TenDD }} • {{ $dd->hoat_dongs_count }} trải nghiệm</p>
+                    class="group relative h-44 rounded-2xl overflow-hidden bg-gradient-to-t {{ $bgColors[$idx % count($bgColors)] }} p-6 flex flex-col justify-end text-white shadow">
+                    @if($dd->HinhAnh)
+                        <img src="{{ asset('storage/' . $dd->HinhAnh) }}"
+                            alt="{{ $dd->TenTinh }}"
+                            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            onerror="this.style.display='none'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                    @endif
+
+                    <div class="relative z-10">
+                        <h3 class="font-serif text-xl font-bold group-hover:text-nv-gold transition">{{ $dd->TenTinh }}</h3>
+                        <p class="text-xs text-white/80 mt-1">{{ $dd->TenDD }} • {{ $dd->hoat_dongs_count }} trải nghiệm</p>
+                    </div>
                 </a>
             @endforeach
         </div>
