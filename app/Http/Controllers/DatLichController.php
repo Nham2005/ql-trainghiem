@@ -19,6 +19,11 @@ class DatLichController extends Controller
     {
         $traiNghiem = HDTraiNghiem::with(['danhMuc', 'diaDiem'])->findOrFail($maTN);
 
+        // Hoạt động bị Quản lý "Tạm ngưng" thì không nhận đặt mới
+        if ($traiNghiem->TrangThai !== 'Đang mở') {
+            return redirect()->route('trainghiem.chitiet', $maTN)->with('loi', 'Hoạt động này đang tạm ngưng nhận đặt lịch.');
+        }
+
         $cacLich = LichTraiNghiem::with('huongDanVien')
             ->where('MaTN', $maTN)
             ->whereDate('NgayDienRa', '>=', Carbon::today())
@@ -30,6 +35,7 @@ class DatLichController extends Controller
             $lich->cho_trong = KhachHangController::tinhChoTrong($lich);
         }
 
+        // Hiện tất cả mã để khách thấy; mã chưa tới ngày / hết hạn / bị Quản lý kết thúc sớm sẽ bị làm mờ ở giao diện
         $dsKhuyenMai = KhuyenMai::orderBy('DonToiThieu', 'asc')->get();
 
         // Nhận đúng tham số MaLich từ trang chi tiết truyền sang
@@ -43,6 +49,10 @@ class DatLichController extends Controller
     {
         $kh = Auth::guard('web')->user();
         $traiNghiem = HDTraiNghiem::findOrFail($maTN);
+
+        if ($traiNghiem->TrangThai !== 'Đang mở') {
+            return back()->withInput()->with('loi', 'Hoạt động này đang tạm ngưng nhận đặt lịch.');
+        }
 
         $request->validate([
             'MaLich'     => 'required|exists:lich_trai_nghiem,MaLich',
@@ -97,6 +107,11 @@ class DatLichController extends Controller
             $homNay = Carbon::now();
             if (($km->NgayBD && $homNay->lt($km->NgayBD)) || ($km->NgayKT && $homNay->gt($km->NgayKT->copy()->endOfDay()))) {
                 return back()->withInput()->with('loi', "Mã khuyến mãi '$code' đã hết hạn hoặc chưa đến ngày áp dụng!");
+            }
+
+            // Kiểm tra trạng thái (Quản lý dùng 2 trạng thái: "Đang áp dụng" / "Hết hạn"; bấm "Kết thúc" sẽ thành "Hết hạn" ngay)
+            if ($km->TrangThai !== 'Đang áp dụng') {
+                return back()->withInput()->with('loi', "Mã khuyến mãi '$code' hiện không khả dụng!");
             }
 
             if ($tamTinh < ($km->DonToiThieu ?? 0)) {

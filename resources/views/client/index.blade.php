@@ -29,7 +29,7 @@
             <article class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
                 <div class="h-48 bg-gradient-to-tr from-nv-red-dark to-nv-red flex items-center justify-center text-nv-gold overflow-hidden">
                     @if($tt->HinhAnh)
-                        <img src="{{ asset('images/' . $tt->HinhAnh) }}" alt="{{ $tt->TenTT }}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+                        <img src="{{ asset('storage/' . $tt->HinhAnh) }}" alt="{{ $tt->TenTT }}" class="w-full h-full object-cover" onerror="this.style.display='none'">
                     @else
                         <i class="fa-solid fa-dharmachakra text-5xl opacity-60"></i>
                     @endif

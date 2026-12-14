@@ -15,7 +15,9 @@ class TinTucController extends Controller
 
         $danhSachDanhMuc = DMTinTuc::orderBy('TenDM', 'asc')->get();
 
+        // Chỉ hiện bài đã tới ngày đăng (Quản lý có thể hẹn ngày đăng trong tương lai)
         $query = TinTuc::with(['danhMuc', 'nhanVien'])
+            ->where('NgayTao', '<=', now())
             ->orderBy('NgayTao', 'desc');
 
         if (!empty($maDM)) {
@@ -50,12 +52,15 @@ class TinTucController extends Controller
 
     public function chiTiet($id)
     {
-        $tinTuc = TinTuc::with(['danhMuc', 'nhanVien'])->findOrFail($id);
+        $tinTuc = TinTuc::with(['danhMuc', 'nhanVien'])
+            ->where('NgayTao', '<=', now())
+            ->findOrFail($id);
 
         $soLuongCanLay = 6;
 
         $tinLienQuan = TinTuc::with(['danhMuc', 'nhanVien'])
             ->where('MaTT', '!=', $tinTuc->MaTT)
+            ->where('NgayTao', '<=', now())
             ->when($tinTuc->MaDM, function ($q) use ($tinTuc) {
                 $q->where('MaDM', $tinTuc->MaDM);
             })
@@ -68,6 +73,7 @@ class TinTucController extends Controller
 
             $tinBoSung = TinTuc::with(['danhMuc', 'nhanVien'])
                 ->whereNotIn('MaTT', $daCoIds)
+                ->where('NgayTao', '<=', now())
                 ->orderBy('NgayTao', 'desc')
                 ->take($soLuongCanLay - $tinLienQuan->count())
                 ->get();

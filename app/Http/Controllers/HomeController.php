@@ -19,7 +19,9 @@ class HomeController extends Controller
         $danhMucs = DMTraiNghiem::withCount('hoatDongs')->take(6)->get();
 
         // 2. Lấy 8 trải nghiệm nổi bật (kèm danh mục, địa điểm, đánh giá để hiển thị)
-        $query = HDTraiNghiem::with(['danhMuc', 'diaDiem', 'danhGias']);
+        // Chỉ hiện hoạt động đang mở bán (Quản lý "Tạm ngưng" thì ẩn khỏi trang chủ)
+        $query = HDTraiNghiem::with(['danhMuc', 'diaDiem', 'danhGias'])
+            ->where('TrangThai', 'Đang mở');
 
         // Nếu người dùng bấm lọc theo danh mục hoặc tìm kiếm trên trang chủ
         if ($request->filled('danh_muc')) {
@@ -45,10 +47,19 @@ class HomeController extends Controller
             ->get();
 
         // 5. Lấy 3 tin tức / câu chuyện làng nghề
-        $tinTucs = TinTuc::with('danhMuc')->take(3)->get();
+        //    (bài hẹn ngày đăng trong tương lai chưa hiện)
+        $tinTucs = TinTuc::with('danhMuc')
+            ->where('NgayTao', '<=', now())
+            ->orderByDesc('NgayTao')
+            ->take(3)
+            ->get();
 
-        // 6. Lấy 1 khuyến mãi đang hoạt động
-        $khuyenMai = KhuyenMai::first();
+        // 6. Lấy 1 khuyến mãi đang áp dụng (còn hạn), mã sắp hết hạn ưu tiên trước
+        $khuyenMai = KhuyenMai::where('TrangThai', 'Đang áp dụng')
+            ->where('NgayBD', '<=', now())
+            ->where('NgayKT', '>=', now())
+            ->orderBy('NgayKT')
+            ->first();
 
         return view('client.home', compact(
             'danhMucs',

@@ -83,7 +83,11 @@
                                         <span>{{ $bai->nhanVien?->HoTen ?? '—' }}</span>
                                     </div>
                                 </td>
-                                <td class="so">{{ $bai->NgayTao?->format('d/m/Y') }}<span class="nho">{{ $bai->NgayTao?->format('H:i') }}</span></td>
+                                <td class="so">{{ $bai->NgayTao?->format('d/m/Y') }}<span class="nho">{{ $bai->NgayTao?->format('H:i') }}</span>
+                                    @if ($bai->NgayTao?->isFuture())
+                                        <span class="pill vang" title="Khách chỉ thấy bài từ ngày đăng">Hẹn đăng</span>
+                                    @endif
+                                </td>
                                 <td>
                                     <div class="thao-tac">
                                         <a class="icon-btn" href="{{ route('quanly.tin-tuc.show', $bai) }}" title="Xem bài">

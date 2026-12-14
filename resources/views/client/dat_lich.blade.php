@@ -313,7 +313,7 @@
                                         $daHetHan   =$km->NgayKT && $now->gt($km->NgayKT->copy()->endOfDay());
                                         $trangThaiLower = mb_strtolower(trim((string) ($km->TrangThai ?? '')));
                                         $ngungHoatDong = in_array($trangThaiLower, [
-                                            'ngừng áp dụng', 'tạm ngừng', 'ngừng hoạt động', 'ngưng hoạt động',
+                                            'hết hạn', 'ngừng áp dụng', 'tạm ngừng', 'ngừng hoạt động', 'ngưng hoạt động',
                                             'hết hiệu lực', 'đã hủy', 'không hoạt động', '0', 'inactive', 'disabled'
                                         ], true);
                                     @endphp

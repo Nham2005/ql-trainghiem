@@ -152,7 +152,8 @@ class LichToChucController extends Controller
             [
                 'MaTN'        => ['required', 'integer', Rule::exists('hd_trai_nghiem', 'MaTN')],
                 'MaHDV'       => [
-                    'required', 'integer', Rule::exists('huong_dan_vien', 'MaHDV'),
+                    // Chỉ phân công HDV đang hoạt động (HDV "Ngừng hoạt động" không nhận ca mới)
+                    'required', 'integer', Rule::exists('huong_dan_vien', 'MaHDV')->where('TrangThai', 'Đang hoạt động'),
                     // Hướng dẫn viên không được trùng ca (cùng ngày + giờ), trừ ca đang sửa
                     function ($attr, $val, $fail) use ($request, $lich) {
                         $trung = LichTraiNghiem::where('MaHDV', $val)
@@ -174,6 +175,7 @@ class LichToChucController extends Controller
             [
                 'MaTN.required'       => 'Vui lòng chọn hoạt động trải nghiệm.',
                 'MaHDV.required'      => 'Vui lòng chọn hướng dẫn viên.',
+                'MaHDV.exists'        => 'Hướng dẫn viên này đã ngừng hoạt động, hãy chọn người khác.',
                 'MaNV.required'       => 'Vui lòng chọn nhân viên phụ trách.',
                 'NgayDienRa.required' => 'Vui lòng chọn ngày diễn ra.',
                 'NgayDienRa.after_or_equal' => 'Ngày diễn ra phải từ hôm nay trở đi.',

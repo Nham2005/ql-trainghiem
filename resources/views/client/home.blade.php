@@ -100,7 +100,7 @@
                     <!-- Ảnh hoạt động -->
                     <div class="relative h-44 bg-gradient-to-br from-amber-100 to-orange-200 flex items-center justify-center overflow-hidden">
                         @if($tn->HinhAnh)
-                            <img src="{{ asset('images/' . $tn->HinhAnh) }}" alt="{{ $tn->TenTN }}" class="w-full h-full object-cover"
+                            <img src="{{ asset('storage/' . $tn->HinhAnh) }}" alt="{{ $tn->TenTN }}" class="w-full h-full object-cover"
                                  onerror="this.style.display='none'">
                         @endif
                         <span class="absolute top-3 left-3 bg-white/90 text-nv-red text-[11px] font-semibold px-2.5 py-1 rounded-full">
@@ -274,7 +274,7 @@
                 <article class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
                     <div class="h-44 bg-gradient-to-tr from-nv-red-dark to-nv-red flex items-center justify-center text-nv-gold overflow-hidden">
                         @if($tt->HinhAnh)
-                            <img src="{{ asset('images/' . $tt->HinhAnh) }}" alt="{{ $tt->TenTT }}" class="w-full h-full object-cover"
+                            <img src="{{ asset('storage/' . $tt->HinhAnh) }}" alt="{{ $tt->TenTT }}" class="w-full h-full object-cover"
                                  onerror="this.style.display='none'">
                         @else
                             <i class="fa-solid fa-dharmachakra text-5xl opacity-60"></i>

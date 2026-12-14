@@ -75,7 +75,7 @@
                                             <img class="anh-nho" src="{{ asset('storage/' . $hd->HinhAnh) }}" alt="">
                                         @endif
                                         <div>
-                                            <strong>{{ $hd->TenTN }}</strong>
+                                            <a href="{{ route('quanly.hoat-dong.show', $hd) }}"><strong>{{ $hd->TenTN }}</strong></a>
                                             <span class="nho">{{ intdiv($hd->ThoiLuong, 60) }} giờ{{ $hd->ThoiLuong % 60 ? ' ' . ($hd->ThoiLuong % 60) . ' phút' : '' }}</span>
                                         </div>
                                     </div>

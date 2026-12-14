@@ -471,6 +471,8 @@
                         </div>
                     </div>
 
+                    {{-- Hoạt động bị Quản lý "Tạm ngưng" thì không cho đặt lịch mới --}}
+                    @if ($traiNghiem->TrangThai === 'Đang mở')
                     <form action="{{ route('datlich.create', $traiNghiem->MaTN) }}" method="GET" id="form-dat-lich">
                         <input type="hidden" name="MaLich" id="input-ma-lich" value="">
                         <input type="hidden" name="SLNguoiLon" id="input-so-nl" value="2">
@@ -484,6 +486,12 @@
                             <span>Đặt lịch ngay</span>
                         </button>
                     </form>
+                    @else
+                        <button type="button" disabled
+                                class="w-full bg-stone-200 text-stone-500 font-semibold py-3 px-4 rounded-xl text-sm cursor-not-allowed">
+                            Hoạt động đang tạm ngưng nhận đặt lịch
+                        </button>
+                    @endif
 
                     <p class="text-[10px] text-center text-stone-400 mt-2">
                         ✓ Hủy miễn phí trước 7 ngày • Nhận vé QR sau thanh toán

@@ -22,7 +22,7 @@
 
         @if($tinTuc->HinhAnh)
             <div class="my-6 rounded-xl overflow-hidden max-h-96">
-                <img src="{{ asset('images/' . $tinTuc->HinhAnh) }}" alt="{{ $tinTuc->TenTT }}" class="w-full object-cover" onerror="this.style.display='none'">
+                <img src="{{ asset('storage/' . $tinTuc->HinhAnh) }}" alt="{{ $tinTuc->TenTT }}" class="w-full object-cover" onerror="this.style.display='none'">
             </div>
         @endif
 

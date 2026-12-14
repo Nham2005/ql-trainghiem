@@ -7,6 +7,7 @@ use App\Http\Controllers\KhachHangController;
 use App\Http\Controllers\TinTucController;
 use App\Http\Controllers\QuanLy\DanhMucTinTucController;
 use App\Http\Controllers\QuanLy\DanhMucTraiNghiemController;
+use App\Http\Controllers\QuanLy\HoatDongController;
 use App\Http\Controllers\QuanLy\HuongDanVienController;
 use App\Http\Controllers\QuanLy\KhuyenMaiController;
 use App\Http\Controllers\QuanLy\LichToChucController;
@@ -139,6 +140,12 @@ Route::prefix('noi-bo/quan-ly')
         Route::patch('danh-muc-trai-nghiem/{danhMuc}/chuyen', [DanhMucTraiNghiemController::class, 'chuyen'])
             ->name('danh-muc-trai-nghiem.chuyen');
 
+        // Hoạt động trải nghiệm: thêm, sửa, tạm ngưng / mở bán lại, xóa (khi chưa có lịch và đánh giá)
+        Route::resource('hoat-dong', HoatDongController::class)
+            ->parameters(['hoat-dong' => 'hoatDong']);
+        Route::patch('hoat-dong/{hoatDong}/trang-thai', [HoatDongController::class, 'doiTrangThai'])
+            ->name('hoat-dong.trang-thai');
+
         // Khuyến mãi
         Route::resource('khuyen-mai', KhuyenMaiController::class)
             ->parameters(['khuyen-mai' => 'khuyenMai']);
@@ -153,7 +160,7 @@ Route::prefix('noi-bo/quan-ly')
             ->name('danh-muc-tin-tuc.chuyen');
 
         // Bài viết tin tức
-        Route::resource('tin-tuc', TinTucController::class)
+        Route::resource('tin-tuc', QuanLyTinTucController::class)
             ->parameters(['tin-tuc' => 'tinTuc']);
 
         // Tài liệu hướng dẫn quản trị
