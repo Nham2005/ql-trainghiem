@@ -21,6 +21,7 @@ use App\Http\Controllers\TraiNghiemController;
 use App\Http\Controllers\DatLichController;
 use App\Http\Middleware\EnsureUserRole;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\NhanVien\DanhGiaController;
 
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -168,4 +169,13 @@ Route::prefix('noi-bo/quan-ly')
 
         // Tài liệu hướng dẫn quản trị
         Route::view('huong-dan', 'quanly.huong-dan')->name('huong-dan');
+    });
+    // 6. KHU VỰC NHÂN VIÊN (chỉ tài khoản có vai trò Nhân viên)
+Route::prefix('noi-bo/nhan-vien')
+    ->name('nhanvien.')
+    ->middleware(['auth:staff', EnsureUserRole::class . ':employee'])
+    ->group(function (): void {
+        Route::get('danh-gia', [DanhGiaController::class, 'index'])->name('danhgia.index');
+        Route::patch('danh-gia/{id}/trang-thai', [DanhGiaController::class, 'doiTrangThai'])->name('danhgia.trang-thai');
+        Route::post('danh-gia/{id}/phan-hoi', [DanhGiaController::class, 'phanHoi'])->name('danhgia.phan-hoi');
     });
