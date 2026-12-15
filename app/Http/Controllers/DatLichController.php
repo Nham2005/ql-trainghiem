@@ -229,10 +229,13 @@ class DatLichController extends Controller
         }
 
         // Mã '00' là giao dịch thành công trên VNPay
+        // Mã '00' là giao dịch thành công trên VNPay
         if ($request->get('vnp_ResponseCode') === '00') {
             $don->TrangThai = 'Đã thanh toán';
             $don->ThoiGianTT = now();
             $don->save();
+
+            $this->guiEmailVe($don);
 
             return redirect()->route('datlich.ve', $don->MaDon)
                 ->with('thanh_cong', 'Thanh toán VNPay thành công cho vé ' . $don->MaVe . '! Hẹn gặp bạn tại làng nghề.');
@@ -250,6 +253,8 @@ class DatLichController extends Controller
         $don->ThoiGianTT = now();
         $don->save();
 
+        $this->guiEmailVe($don);
+
         return redirect()->route('datlich.ve', $don->MaDon)
             ->with('thanh_cong', 'Xác nhận thanh toán QR thành công cho vé ' . $don->MaVe . '!');
     }
@@ -265,6 +270,32 @@ class DatLichController extends Controller
 
         return view('client.ve_thanh_cong', compact('don'));    }
 
+    
+    private function guiEmailVe(DonDatLich $don): void
+    {
+        $don->load([
+            'lich.hoatDong.danhMuc',
+            'lich.hoatDong.diaDiem',
+            'lich.huongDanVien',
+            'khachHang',
+        ]);
+
+        $emailNhan = $don->khachHang?->Email ?? Auth::guard('web')->user()?->email;
+
+        if (empty($emailNhan)) {
+            return;
+        }
+
+        try {
+            \Illuminate\Support\Facades\Mail::send('client.gui_ve_qua_mail', ['don' => $don], function ($message) use ($emailNhan, $don) {
+                $message->to($emailNhan)
+                    ->subject('[Nét Việt] Vé điện tử trải nghiệm - ' . $don->MaVe);
+            });
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gửi email vé thất bại (' . $don->MaVe . '): ' . $e->getMessage());
+        }
+    }
+    
     public function guiLaiVeEmail($maDon)
     {
         $don = DonDatLich::with([

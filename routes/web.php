@@ -62,6 +62,8 @@ Route::middleware('auth:web,staff')->group(function (): void {
         Route::post('/doi-mat-khau', [TaiKhoanController::class, 'doiMatKhau'])->name('taikhoan.doimatkhau');
     });
 });
+Route::get('/xac-nhan-email/{token}', [XacThucController::class, 'xacNhanEmail'])
+    ->name('dangky.xacnhan');
 
 // 3. KHU VỰC KHÁCH HÀNG (Bắt buộc đăng nhập guard web)
 Route::middleware('auth:web')->group(function (): void {

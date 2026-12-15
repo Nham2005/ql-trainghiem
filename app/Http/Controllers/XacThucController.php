@@ -4,7 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\KhachHang;
+use App\Models\NhanVien;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class XacThucController extends Controller
 {
@@ -65,15 +70,59 @@ class XacThucController extends Controller
         );
 
         // Lưu thông tin vào CSDL (Khi phần trên không có lỗi, lấy thông tin từ form gán vào CSDL)
-        KhachHang::create([
+       $token = Str::random(40);
+        $cacheKey = 'dangky_khach_' . $token;
+
+        Cache::put($cacheKey, [
             'HoTen'     => $request->HoTen,
             'Email'     => $request->Email,
             'MatKhau'   => Hash::make($request->MatKhau),
             'SDT'       => $request->SDT,
             'TrangThai' => 'Hoạt động',
-        ]);
+        ], now()->addMinutes(30));
 
-        // Chuyển hướng sang trang đăng nhập
-        return redirect('/dang-nhap')->with('thanh_cong', 'Đăng ký tài khoản thành công! Mời bạn đăng nhập.');
+        $linkXacNhan = route('dangky.xacnhan', $token);
+
+        try {
+            Mail::send('taikhoan.xac-nhan-dang-ky', [
+                'hoTen'       => $request->HoTen,
+                'linkXacNhan' => $linkXacNhan,
+            ], function ($message) use ($request) {
+                $message->to($request->Email)
+                        ->subject('[Nét Việt] Xác nhận đăng ký tài khoản');
+            });
+        } catch (\Throwable $e) {
+            Cache::forget($cacheKey);
+            Log::error('Gửi mail xác nhận đăng ký thất bại: ' . $e->getMessage());
+
+            return back()->withInput()->withErrors([
+                'Email' => 'Không thể gửi email xác nhận lúc này. Vui lòng thử lại sau.',
+            ]);
+        }
+
+        return back()->with(
+            'success',
+            'Đã gửi liên kết xác nhận tới ' . $request->Email . '. Vui lòng mở email để hoàn tất đăng ký trong vòng 30 phút.'
+        );
+    }
+
+    public function xacNhanEmail($token)
+    {
+        $data = Cache::pull('dangky_khach_' . $token);
+
+        if (!$data) {
+            return redirect('/dang-nhap')->with('loi', 'Liên kết xác nhận không hợp lệ hoặc đã hết hạn. Vui lòng đăng ký lại.');
+        }
+
+        $daTonTai = KhachHang::where('Email', $data['Email'])->exists()
+            || \App\Models\NhanVien::where('Email', $data['Email'])->exists();
+
+        if ($daTonTai) {
+            return redirect('/dang-nhap')->with('thanh_cong', 'Email này đã được xác nhận trước đó. Bạn có thể đăng nhập ngay.');
+        }
+
+        KhachHang::create($data);
+
+        return redirect('/dang-nhap')->with('thanh_cong', 'Xác nhận email thành công! Mời bạn đăng nhập.');
     }
 }
