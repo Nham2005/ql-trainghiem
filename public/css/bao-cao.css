@@ -1,0 +1,110 @@
+/* ════════════════════════════════════════
+   BÁO CÁO THỐNG KÊ
+   ════════════════════════════════════════ */
+
+/* Tiêu đề + action */
+.bc-page-head { flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.bc-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Form bộ lọc ngày */
+.bc-filter-form { display: flex; align-items: center; gap: 8px; }
+.bc-filter-sep  { font-size: 13px; color: var(--chu-phu); }
+
+/* Nút trong bộ lọc — cùng chiều cao, font đồng nhất */
+.bc-btn-action {
+    height: 42px;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Datepicker trigger */
+.bc-ngay-picker { position: relative; }
+.bc-date-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 42px; padding: 0 13px;
+    background: #fff; border: 1.5px solid var(--vien);
+    border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--chu);
+    cursor: pointer; white-space: nowrap; transition: border-color .15s;
+    min-width: 130px;
+}
+.bc-date-btn svg { width: 15px; height: 15px; color: var(--chu-phu); flex-shrink: 0; }
+.bc-date-btn:hover,
+.bc-ngay-picker[data-open] .bc-date-btn { border-color: var(--do); }
+.bc-date-btn.has-value { color: var(--do); border-color: var(--do); font-weight: 600; }
+
+/* 4 thẻ luôn 1 hàng */
+.stats--four-col {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+/* Popup lịch */
+.bc-date-popup {
+    display: none;
+    position: absolute; top: calc(100% + 5px); left: 0;
+    width: 280px; background: var(--kem);
+    border: 1.5px solid var(--vien); border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(43,26,24,.14);
+    z-index: 600; padding: 14px; user-select: none;
+}
+.bc-date-popup--right { left: auto; right: 0; }
+.bc-ngay-picker[data-open] .bc-date-popup { display: block; }
+
+/* % thay đổi */
+.bc-pct {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11.5px; font-weight: 600; margin-top: 4px;
+}
+.bc-pct--up   { color: var(--xanh); }
+.bc-pct--down { color: var(--do); }
+
+/* Hàng biểu đồ */
+.bc-chart-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 20px; align-items: start;
+}
+@media (max-width: 960px) { .bc-chart-row { grid-template-columns: 1fr; } }
+
+/* Card biểu đồ */
+.bc-chart-card { overflow: hidden; }
+.bc-chart-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 20px;
+    background: var(--do); color: #fff;
+    font-size: 14px; font-weight: 600;
+}
+.bc-chart-header svg { width: 16px; height: 16px; }
+
+/* Legend donut */
+.bc-legend {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 10px; flex: 1;
+}
+.bc-legend li {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--chu);
+}
+.bc-legend li span.dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.bc-legend li span.pct { margin-left: auto; font-weight: 700; color: var(--chu-phu); }
+
+/* Rank top */
+.bc-rank {
+    display: inline-grid; place-items: center;
+    width: 24px; height: 24px; border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+}
+.bc-rank--1     { background: #fff3cd; color: #856404; }
+.bc-rank--2     { background: #e9ecef; color: #495057; }
+.bc-rank--3     { background: #fde8d8; color: #9c4221; }
+.bc-rank--other { background: var(--kem); color: var(--chu-phu); }
+
+/* Icon tiêu đề (dùng chung từ lich-to-chuc.css) */
+.ct-icon-tieu-de {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: var(--do-nhat); color: var(--do);
+    display: grid; place-items: center; flex-shrink: 0;
+}
+.ct-icon-tieu-de svg { width: 24px; height: 24px; }

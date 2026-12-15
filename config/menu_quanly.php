@@ -2,7 +2,7 @@
 
 // MENU BÊN TRÁI CỦA KHU QUẢN LÝ (layouts/quanly.blade.php đọc file này)
 // Gồm đủ 8 chức năng của Quản lý trong báo cáo nhóm:
-//   1. Theo dõi báo cáo và thống kê         -> Báo cáo thống kê > Tổng quan, Báo cáo chi tiết
+//   1. Theo dõi báo cáo và thống kê         -> Báo cáo thống kê
 //   2. DM trải nghiệm, xem chi tiết         -> Trải nghiệm > Hoạt động trải nghiệm
 //   3. Quản lý lịch tổ chức                 -> Lịch tổ chức
 //   4. Quản lý thông tin cá nhân            -> Thông tin cá nhân
@@ -23,10 +23,7 @@ return [
     [
         'tieu_de' => 'TỔNG QUAN',
         'muc' => [
-            ['nhan' => 'Báo cáo thống kê', 'icon' => 'tong-quan', 'con' => [
-                ['nhan' => 'Tổng quan',          'route' => 'manager.dashboard',       'nhom' => 'manager.dashboard'],
-                ['nhan' => 'Báo cáo chi tiết',   'route' => 'quanly.bao-cao.index',    'nhom' => 'quanly.bao-cao.*'],
-            ]],
+            ['nhan' => 'Báo cáo thống kê', 'icon' => 'bao-cao', 'route' => 'manager.dashboard', 'nhom' => 'manager.dashboard'],
         ],
     ],
     [

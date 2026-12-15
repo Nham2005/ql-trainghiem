@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KhachHangController;
 use App\Http\Controllers\TinTucController;
+use App\Http\Controllers\QuanLy\BaoCaoController;
 use App\Http\Controllers\QuanLy\DanhMucTinTucController;
 use App\Http\Controllers\QuanLy\DanhMucTraiNghiemController;
 use App\Http\Controllers\QuanLy\HoatDongController;
@@ -13,7 +14,6 @@ use App\Http\Controllers\QuanLy\KhuyenMaiController;
 use App\Http\Controllers\QuanLy\LichToChucController;
 use App\Http\Controllers\QuanLy\NhanVienController;
 use App\Http\Controllers\QuanLy\TinTucController as QuanLyTinTucController;
-use App\Http\Controllers\QuanLy\TongQuanController;
 use App\Http\Controllers\QuenMatKhauController;
 use App\Http\Controllers\TaiKhoanController;
 use App\Http\Controllers\XacThucController;
@@ -105,8 +105,8 @@ Route::prefix('noi-bo')->middleware('auth:staff')->group(function (): void {
     Route::get('/admin', [DashboardController::class, 'staff'])
         ->middleware(EnsureUserRole::class . ':admin')
         ->name('admin.dashboard');
-    // Trang Tổng quan của Quản lý dùng chung layout khu quản lý (layouts/quanly.blade.php)
-    Route::get('/quan-ly', [TongQuanController::class, 'index'])
+    // Báo cáo thống kê (gộp Tổng quan + Báo cáo chi tiết)
+    Route::get('/quan-ly', [BaoCaoController::class, 'index'])
         ->middleware(EnsureUserRole::class . ':manager')
         ->name('manager.dashboard');
     Route::get('/nhan-vien', [DashboardController::class, 'staff'])
@@ -120,12 +120,12 @@ Route::prefix('noi-bo/quan-ly')
     ->name('quanly.')
     ->middleware(['auth:staff', EnsureUserRole::class . ':manager'])
     ->group(function (): void {
-        // Nhân viên (mockup B02): Quản lý chỉ được XEM (thêm / sửa / khóa tài khoản do Admin thực hiện)
+        // Nhân viên (mockup B02): Quản lý chỉ được XEM
         Route::resource('nhan-vien', NhanVienController::class)
             ->only(['index', 'show'])
             ->parameters(['nhan-vien' => 'nhanVien']);
 
-        // Lịch tổ chức (phạm vi của bạn): xem, thêm, sửa, xóa ca tổ chức
+        // Lịch tổ chức
         Route::resource('lich-to-chuc', LichToChucController::class)
             ->parameters(['lich-to-chuc' => 'lich']);
 
@@ -143,7 +143,7 @@ Route::prefix('noi-bo/quan-ly')
         Route::patch('danh-muc-trai-nghiem/{danhMuc}/chuyen', [DanhMucTraiNghiemController::class, 'chuyen'])
             ->name('danh-muc-trai-nghiem.chuyen');
 
-        // Hoạt động trải nghiệm: thêm, sửa, tạm ngưng / mở bán lại, xóa (khi chưa có lịch và đánh giá)
+        // Hoạt động trải nghiệm: thêm, sửa, tạm ngưng / mở bán lại, xóa
         Route::resource('hoat-dong', HoatDongController::class)
             ->parameters(['hoat-dong' => 'hoatDong']);
         Route::patch('hoat-dong/{hoatDong}/trang-thai', [HoatDongController::class, 'doiTrangThai'])
@@ -165,6 +165,10 @@ Route::prefix('noi-bo/quan-ly')
         // Bài viết tin tức
         Route::resource('tin-tuc', QuanLyTinTucController::class)
             ->parameters(['tin-tuc' => 'tinTuc']);
+
+        // Báo cáo thống kê: xuất CSV
+        Route::get('bao-cao/xuat-csv', [BaoCaoController::class, 'xuatCsv'])
+            ->name('bao-cao.xuat-csv');
 
         // Tài liệu hướng dẫn quản trị
         Route::view('huong-dan', 'quanly.huong-dan')->name('huong-dan');
