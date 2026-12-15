@@ -26,6 +26,7 @@ use App\Http\Controllers\NhanVien\CheckInController;
 use App\Http\Controllers\NhanVien\HoanTienController;
 use App\Http\Controllers\NhanVien\HoTroController;
 use App\Http\Controllers\QuanLy\KhachHangQuanTriController;
+use App\Http\Controllers\NhanVien\DashboardController as NhanVienDashboardController;
 
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -179,7 +180,7 @@ Route::prefix('noi-bo')->middleware('auth:staff')->group(function (): void {
     Route::get('/quan-ly', [BaoCaoController::class, 'index'])
         ->middleware(EnsureUserRole::class . ':manager')
         ->name('manager.dashboard');
-    Route::get('/nhan-vien', [DashboardController::class, 'staff'])
+    Route::get('/nhan-vien', [NhanVienDashboardController::class, 'index'])
         ->middleware(EnsureUserRole::class . ':employee')
         ->name('employee.dashboard');
 });

@@ -37,7 +37,7 @@
                     'svg' => '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20.5l1.5-5.4A8.5 8.5 0 1 1 21 11.5z"/>',
                 ],
                 [
-                    'nhan' => 'Đối soát hoàn tiền',
+                    'nhan' => 'Xử lý hoàn tiền',
                     'route' => 'nhanvien.hoan-tien.index',
                     'active' => 'nhanvien.hoan-tien.*',
                     'svg' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v10m-2.5-7.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 2-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2"/>',
@@ -64,11 +64,9 @@
             <span class="ql-brand-seal">✦</span>
             <span><strong>Nét Việt</strong><small>TRẢI NGHIỆM LÀNG NGHỀ</small></span>
         </a>
-        <span class="ql-badge">KHU VẬN HÀNH · NHÂN VIÊN</span>
 
-        <nav class="ql-nav" aria-label="Menu nhân viên">
+        <nav class="ql-nav" aria-label="Menu nhân viên" style="margin-top: 60px;">
             @foreach ($menuNhanVien as $nhom)
-                <div class="ql-caption">{{ $nhom['tieu_de'] }}</div>
                 @foreach ($nhom['muc'] as $muc)
                     @if (Route::has($muc['route']))
                         <a href="{{ route($muc['route']) }}" @class(['ql-nav-item', 'is-active' => request()->routeIs($muc['active'])])>

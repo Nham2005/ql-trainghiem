@@ -1,6 +1,6 @@
 @extends('layouts.nhanvien')
 
-@section('title', 'Chi tiết đối soát hoàn tiền - Đơn #' . $don->MaDon)
+@section('title', 'Chi tiết xử lý hoàn tiền - Đơn #' . $don->MaDon)
 
 @push('styles')
 <style>
@@ -56,10 +56,10 @@
         <div>
             <div class="breadcrumb">
                 <a href="{{ route('employee.dashboard') }}">Nhân viên</a><span>›</span>
-                <a href="{{ route('nhanvien.hoan-tien.index') }}">Đối soát hoàn tiền</a><span>›</span>
+                <a href="{{ route('nhanvien.hoan-tien.index') }}">Xử lý hoàn tiền</a><span>›</span>
                 <span class="hien-tai">Đơn #{{ $don->MaDon }}</span>
             </div>
-            <h1>Chi tiết đơn đối soát hoàn tiền</h1>
+            <h1>Chi tiết đơn xử lý hoàn tiền</h1>
         </div>
         <div>
             <a href="{{ route('nhanvien.hoan-tien.index') }}" class="btn btn-light" style="height: 38px; padding: 0 16px; border-radius: 9px; display: inline-flex; align-items: center; text-decoration: none;">
@@ -166,7 +166,7 @@
         @if ($choHoan)
             <section class="card ht-box">
                 <div class="ht-box-title">
-                    <span>Biểu mẫu đối soát xác nhận hoàn tiền</span>
+                    <span>Biểu mẫu xử lý xác nhận hoàn tiền</span>
                 </div>
 
                 <form method="POST"
@@ -227,7 +227,7 @@
             <section class="card ht-box">
                 <div class="ht-box-title">
                     <span>Chứng từ giao dịch hoàn tiền</span>
-                    <span class="pill xanh">Đã đối soát</span>
+                    <span class="pill xanh">Đã hoàn tiền</span>
                 </div>
 
                 @if ($gd)

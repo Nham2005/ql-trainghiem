@@ -1,6 +1,6 @@
 @extends('layouts.nhanvien')
 
-@section('title', 'Đối soát hoàn tiền')
+@section('title', 'Xử lý hoàn tiền')
 
 @push('styles')
 <style>
@@ -44,9 +44,9 @@
     <div class="page-head">
         <div>
             <div class="breadcrumb">
-                <a href="{{ route('employee.dashboard') }}">Nhân viên</a><span>›</span><span class="hien-tai">Đối soát hoàn tiền</span>
+                <a href="{{ route('employee.dashboard') }}">Nhân viên</a><span>›</span><span class="hien-tai">Xử lý hoàn tiền</span>
             </div>
-            <h1>Đối soát hoàn tiền</h1>
+            <h1>Xử lý hoàn tiền</h1>
         </div>
     </div>
 
