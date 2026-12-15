@@ -22,6 +22,7 @@ use App\Http\Controllers\DatLichController;
 use App\Http\Middleware\EnsureUserRole;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\NhanVien\DanhGiaController;
+use App\Http\Controllers\NhanVien\CheckInController;
 
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -179,7 +180,13 @@ Route::prefix('noi-bo/nhan-vien')
     ->name('nhanvien.')
     ->middleware(['auth:staff', EnsureUserRole::class . ':employee'])
     ->group(function (): void {
+        // 1. Quản lý đánh giá
         Route::get('danh-gia', [DanhGiaController::class, 'index'])->name('danhgia.index');
         Route::patch('danh-gia/{id}/trang-thai', [DanhGiaController::class, 'doiTrangThai'])->name('danhgia.trang-thai');
         Route::post('danh-gia/{id}/phan-hoi', [DanhGiaController::class, 'phanHoi'])->name('danhgia.phan-hoi');
+
+        // 2. Check-in khách hàng
+        Route::get('check-in', [CheckInController::class, 'index'])->name('checkin.index');
+        Route::post('check-in/{id}', [CheckInController::class, 'xacNhan'])->name('checkin.xac-nhan');
+        Route::patch('check-in/{id}/hoan-tac', [CheckInController::class, 'hoanTac'])->name('checkin.hoan-tac');
     });
