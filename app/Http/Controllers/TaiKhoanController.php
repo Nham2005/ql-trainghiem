@@ -48,7 +48,12 @@ class TaiKhoanController extends Controller
             'name'      => $staff->HoTen,
             'role'      => $staff->vaiTro?->TenVT ?? 'Nhân viên',
             'roleKey'   => $roleKey,
-            'menuItems' => [], // Kế thừa menu của portal.blade.php
+            'menuItems' => $roleKey === 'admin' ? [
+                ['label' => 'Tài khoản & phân quyền', 'icon' => '♙', 'url' => route('admin.tai-khoan.index'), 'active' => 'admin.tai-khoan.*'],
+                ['label' => 'Khách hàng', 'icon' => '♙', 'url' => route('admin.khach-hang.index'), 'active' => 'admin.khach-hang.*'],
+                ['label' => 'Vai trò & phân quyền', 'icon' => '♙', 'url' => route('admin.vai-tro.index'), 'active' => 'admin.vai-tro.*'],
+                ['label' => 'Thông tin cá nhân', 'icon' => '♙', 'url' => route('taikhoan.hoso'), 'active' => 'taikhoan.hoso'],
+            ] : [],
         ]);
     }
 

@@ -23,8 +23,12 @@ use App\Http\Middleware\EnsureUserRole;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\NhanVien\DanhGiaController;
 use App\Http\Controllers\NhanVien\CheckInController;
+<<<<<<< Updated upstream
 use App\Http\Controllers\NhanVien\HoanTienController;
 use App\Http\Controllers\NhanVien\HoTroController;
+=======
+use App\Http\Controllers\QuanLy\KhachHangQuanTriController;
+>>>>>>> Stashed changes
 
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -113,6 +117,31 @@ Route::prefix('noi-bo')->middleware('auth:staff')->group(function (): void {
     Route::get('/admin', [DashboardController::class, 'staff'])
         ->middleware(EnsureUserRole::class . ':admin')
         ->name('admin.dashboard');
+    Route::prefix('admin/tai-khoan')->name('admin.tai-khoan.')->middleware(EnsureUserRole::class . ':admin')->controller(\App\Http\Controllers\QuanLy\TaiKhoanNoiBoController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/tao-moi', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{taiKhoan}', 'show')->whereNumber('taiKhoan')->name('show');
+        Route::get('/{taiKhoan}/sua', 'edit')->whereNumber('taiKhoan')->name('edit');
+        Route::put('/{taiKhoan}', 'update')->whereNumber('taiKhoan')->name('update');
+        Route::patch('/{taiKhoan}/trang-thai', 'doiTrangThai')->whereNumber('taiKhoan')->name('trang-thai');
+    });
+    Route::get('/admin/vai-tro', [\App\Http\Controllers\QuanLy\TaiKhoanNoiBoController::class, 'vaiTro'])
+        ->middleware(EnsureUserRole::class . ':admin')
+        ->name('admin.vai-tro.index');
+    Route::get('/admin/ho-so', [\App\Http\Controllers\QuanLy\TaiKhoanNoiBoController::class, 'hoSoCaNhan'])
+        ->middleware(EnsureUserRole::class . ':admin')
+        ->name('admin.ho-so');
+    Route::put('/admin/ho-so', [\App\Http\Controllers\QuanLy\TaiKhoanNoiBoController::class, 'capNhatHoSoCaNhan'])
+        ->middleware(EnsureUserRole::class . ':admin')
+        ->name('admin.ho-so.update');
+    Route::prefix('admin/khach-hang')->name('admin.khach-hang.')->middleware(EnsureUserRole::class . ':admin')->controller(KhachHangQuanTriController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{khachHang}', 'show')->whereNumber('khachHang')->name('show');
+        Route::get('/{khachHang}/sua', 'edit')->whereNumber('khachHang')->name('edit');
+        Route::put('/{khachHang}', 'update')->whereNumber('khachHang')->name('update');
+        Route::patch('/{khachHang}/trang-thai', 'doiTrangThai')->whereNumber('khachHang')->name('trang-thai');
+    });
     // Báo cáo thống kê (gộp Tổng quan + Báo cáo chi tiết)
     Route::get('/quan-ly', [BaoCaoController::class, 'index'])
         ->middleware(EnsureUserRole::class . ':manager')

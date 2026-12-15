@@ -65,6 +65,16 @@ class DashboardController extends Controller
             'employees' => $roleKey === 'admin'
                 ? NhanVien::with('vaiTro')->orderBy('MaNV')->take(6)->get()
                 : collect(),
+            'recentCustomers' => $roleKey === 'admin'
+                ? KhachHang::orderByDesc('MaKH')->take(5)->get()
+                : collect(),
+            'roleCounts' => $roleKey === 'admin'
+                ? [
+                    'admin' => NhanVien::whereHas('vaiTro', fn($q) => $q->where('TenVT', 'like', '%Admin%'))->count(),
+                    'manager' => NhanVien::whereHas('vaiTro', fn($q) => $q->where('TenVT', 'like', '%Quản lý%'))->count(),
+                    'employee' => NhanVien::whereHas('vaiTro', fn($q) => $q->where('TenVT', 'like', '%Nhân viên%'))->count(),
+                ]
+                : ['admin' => 0, 'manager' => 0, 'employee' => 0],
             'schedules' => $roleKey === 'manager'
                 ? LichTraiNghiem::with(['hoatDong', 'huongDanVien'])
                     ->whereDate('NgayDienRa', '>=', today())
