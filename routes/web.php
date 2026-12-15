@@ -92,21 +92,57 @@ Route::middleware('auth:web')->group(function (): void {
     Route::get('/dat-lich/{maDon}/ve', [DatLichController::class, 'xemVeThanhCong'])->name('datlich.ve');
     Route::post('/dat-lich/{maDon}/gui-lai-ve', [DatLichController::class, 'guiLaiVeEmail'])->name('datlich.guilaive');
     // Route gửi tin nhắn nhanh từ bong bóng chat
+   // Route gửi tin nhắn nhanh từ bong bóng chat (hỗ trợ cả AJAX & form thường)
     Route::post('/gui-tin-nhan', function (\Illuminate\Http\Request $request) {
-    $request->validate([
-        'NoiDung' => 'required|string|max:500',
-    ]);
+        $validated = $request->validate([
+            'NoiDung' => 'required|string|max:500',
+        ]);
 
-    \App\Models\TinNhan::create([
-        'MaKH'     => \Illuminate\Support\Facades\Auth::guard('web')->id(),
-        'MaNV'     => null,
-        'NguoiGui' => 'Khách hàng',
-        'NoiDung'  => $request->NoiDung,
-        'ThoiGian' => now(),
-    ]);
+        $maKH = \Illuminate\Support\Facades\Auth::guard('web')->id();
 
-    return back()->with('mo_chat', true);
-})->name('tinnhan.gui');
+        $tinNhan = \App\Models\TinNhan::create([
+            'MaKH'     => $maKH,
+            'MaNV'     => null,
+            'NguoiGui' => 'Khách hàng',
+            'NoiDung'  => $validated['NoiDung'],
+            'ThoiGian' => now(),
+        ]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'ok' => true,
+                'tin_nhan' => [
+                    'id'        => $tinNhan->MaTinNhan,
+                    'nguoi_gui' => $tinNhan->NguoiGui,
+                    'noi_dung'  => $tinNhan->NoiDung,
+                    'thoi_gian' => $tinNhan->ThoiGian ? $tinNhan->ThoiGian->format('H:i d/m') : now()->format('H:i d/m'),
+                ],
+            ]);
+        }
+
+        return back()->with('mo_chat', true);
+    })->name('tinnhan.gui');
+
+    // Route lấy tin nhắn mới (phục vụ cập nhật real-time không cần reload)
+    Route::get('/tin-nhan-moi', function (\Illuminate\Http\Request $request) {
+        $maKH = \Illuminate\Support\Facades\Auth::guard('web')->id();
+        $afterId = (int) $request->query('after_id', 0);
+
+        $dsMoi = \App\Models\TinNhan::where('MaKH', $maKH)
+            ->when($afterId > 0, fn ($q) => $q->where('MaTinNhan', '>', $afterId))
+            ->orderBy('MaTinNhan', 'asc')
+            ->get()
+            ->map(fn ($tn) => [
+                'id'        => $tn->MaTinNhan,
+                'nguoi_gui' => $tn->NguoiGui,
+                'noi_dung'  => $tn->NoiDung,
+                'thoi_gian' => $tn->ThoiGian ? $tn->ThoiGian->format('H:i d/m') : '',
+            ]);
+
+        return response()->json([
+            'tin_nhan' => $dsMoi,
+        ]);
+    })->name('tinnhan.moi');
 });
 
 // 4. KHU VỰC NỘI BỘ 3 VAI TRÒ (Admin, Quản lý, Nhân viên)

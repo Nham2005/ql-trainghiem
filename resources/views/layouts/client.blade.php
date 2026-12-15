@@ -10,7 +10,7 @@
     @include('partials.font-chu')
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
+    <link rel="stylesheet" href="{{ asset('/css/chat-widget.css') }}">
     <script>
         tailwind.config = {
             theme: {
@@ -200,7 +200,8 @@
     <!-- ================= 5. NÚT BONG BÓNG NHẮN TIN GÓC PHẢI DƯỚI ================= -->
     <div class="fixed bottom-5 right-5 z-40">
         <!-- Nút tròn mở khung chat -->
-        <button onclick="moKhungChat(event)"
+        <button type="button"
+                onclick="moKhungChat(event)"
                 class="w-14 h-14 rounded-full bg-nv-red hover:bg-nv-red-dark text-white shadow-xl flex items-center justify-center text-2xl transition transform hover:scale-105"
                 title="Nhắn tin tư vấn với Nét Việt">
             <i class="fa-solid fa-comment-dots"></i>
@@ -215,10 +216,12 @@
                     ->get();
             @endphp
 
-                    <div id="chat-box"
-                        style="bottom: 5.5rem;"
-                        class="{{ session('mo_chat') ? '' : 'hidden' }} fixed right-5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50">                <!-- Header khung chat -->
-                    <div class="bg-nv-red text-white px-4 py-3 flex items-center justify-between">
+            <div id="chat-box"
+                 data-send-url="{{ route('tinnhan.gui') }}"
+                 data-poll-url="{{ route('tinnhan.moi') }}"
+                 data-csrf-token="{{ csrf_token() }}"
+                 class="nv-chat-box {{ session('mo_chat') ? '' : 'hidden' }} fixed right-5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50">
+                <div class="bg-nv-red text-white px-4 py-3 flex items-center justify-between">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-8 h-8 rounded-full bg-nv-gold text-nv-red-dark font-serif font-bold flex items-center justify-center text-sm">NV</div>
                         <div>
@@ -226,25 +229,23 @@
                             <span class="text-[11px] text-white/80">● Sẵn sàng tư vấn</span>
                         </div>
                     </div>
-                    <button onclick="dongKhungChat()" class="text-white/80 hover:text-white">
+                    <button type="button" onclick="dongKhungChat()" class="text-white/80 hover:text-white">
                         <i class="fa-solid fa-xmark text-lg"></i>
                     </button>
                 </div>
 
                 <!-- Danh sách hội thoại 2 chiều -->
-                <div id="chat-messages" class="p-4 h-72 overflow-y-auto bg-nv-cream space-y-3 text-xs">
-                    <!-- Tin nhắn chào mừng mặc định -->
+                <div id="chat-messages" class="nv-chat-messages p-4 h-72 overflow-y-auto bg-nv-cream space-y-3 text-xs">
                     <div class="flex justify-start">
                         <div class="bg-white border border-gray-100 rounded-2xl rounded-tl-none p-3 shadow-xs text-gray-700 max-w-[82%]">
                             Xin chào <strong>{{ Auth::guard('web')->user()->HoTen }}</strong>! Bạn cần tư vấn về lịch trình hay đặt vé trải nghiệm làng nghề nào ạ?
                         </div>
                     </div>
 
-                    <!-- Lịch sử tin nhắn từ bảng tin_nhan -->
                     @foreach($lichSuChat as $tn)
                         @if(mb_strtolower(trim($tn->NguoiGui)) === 'khách hàng' || $tn->NguoiGui === 'KhachHang')
-                            <div class="flex flex-col items-end">
-                                <div class="bg-nv-red text-white rounded-2xl rounded-tr-none px-3.5 py-2.5 max-w-[82%] shadow-xs">
+                            <div class="chat-item flex flex-col items-end" data-id="{{ $tn->MaTinNhan }}">
+                                <div class="nv-chat-bubble-user bg-nv-red text-white rounded-2xl rounded-tr-none px-3.5 py-2.5 max-w-[82%] shadow-xs">
                                     {{ $tn->NoiDung }}
                                 </div>
                                 <span class="text-[10px] text-gray-400 mt-1">
@@ -252,8 +253,8 @@
                                 </span>
                             </div>
                         @else
-                            <div class="flex flex-col items-start">
-                                <div class="bg-white border border-gray-100 text-gray-800 rounded-2xl rounded-tl-none px-3.5 py-2.5 max-w-[82%] shadow-xs">
+                            <div class="chat-item flex flex-col items-start" data-id="{{ $tn->MaTinNhan }}">
+                                <div class="nv-chat-bubble-staff bg-white border border-gray-100 text-gray-800 rounded-2xl rounded-tl-none px-3.5 py-2.5 max-w-[82%] shadow-xs">
                                     <span class="block text-[10px] font-bold text-nv-red mb-0.5">Nhân viên hỗ trợ</span>
                                     {{ $tn->NoiDung }}
                                 </div>
@@ -265,8 +266,7 @@
                     @endforeach
                 </div>
 
-                <!-- Form gửi tin nhắn mới -->
-                <form action="{{ route('tinnhan.gui') }}" method="POST" class="p-3 bg-white border-t border-gray-100 flex items-center space-x-2">
+                <form id="chat-form" action="{{ route('tinnhan.gui') }}" method="POST" class="p-3 bg-white border-t border-gray-100 flex items-center space-x-2">
                     @csrf
                     <input type="text" name="NoiDung" required maxlength="500" placeholder="Nhập tin nhắn cần hỗ trợ..."
                            class="flex-1 bg-gray-100 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-nv-red">
@@ -331,29 +331,8 @@
         function dongModalDangNhap() {
             document.getElementById('login-modal').classList.add('hidden');
         }
-
-        function moKhungChat(event) {
-            if (!yeuCauDangNhap(event, 'nhắn tin trực tiếp với nhân viên tư vấn')) {
-                return;
-            }
-            const chatBox = document.getElementById('chat-box');
-            chatBox.classList.toggle('hidden');
-            cuonXuongCuoiChat();
-        }
-
-        function dongKhungChat() {
-            document.getElementById('chat-box').classList.add('hidden');
-        }
-
-        function cuonXuongCuoiChat() {
-            const khungTin = document.getElementById('chat-messages');
-            if (khungTin) {
-                khungTin.scrollTop = khungTin.scrollHeight;
-            }
-        }
-
-        window.addEventListener('load', cuonXuongCuoiChat);
     </script>
+    <script src="{{ asset('js/chat-widget.js') }}" defer></script>
     @stack('scripts')
 </body>
 </html>

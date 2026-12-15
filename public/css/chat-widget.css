@@ -1,0 +1,18 @@
+/* Khung chat bong bóng */
+.nv-chat-box {
+    bottom: 5.5rem;
+}
+
+.nv-chat-messages {
+    scroll-behavior: smooth;
+}
+
+.nv-chat-bubble-user {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.nv-chat-bubble-staff {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
