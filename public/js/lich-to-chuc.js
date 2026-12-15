@@ -98,6 +98,9 @@
                 btn.classList.remove('has-value');
             }
             dongTatCa();
+            // Tự submit form sau khi chọn ngày
+            var formLoc = document.getElementById('form-loc');
+            if (formLoc) formLoc.submit();
         }
 
         function diChuyen(delta) {
@@ -128,6 +131,8 @@
                 label.textContent = item.textContent.trim();
                 input.value = item.dataset.value;
                 dongTatCa();
+                var formLoc = document.getElementById('form-loc');
+                if (formLoc) formLoc.submit();
             });
         });
     });
@@ -179,4 +184,66 @@
     function toYMD(d) { return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
     function parseYMD(s) { var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
     function pad(n) { return n<10?'0'+n:String(n); }
+
+    // Tự đóng toast sau 4 giây
+    var toast = document.getElementById('toast-thongbao');
+    if (toast) {
+        setTimeout(function () {
+            toast.style.transition = 'opacity .4s, transform .4s';
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(30px)';
+            setTimeout(function () { toast.remove(); }, 400);
+        }, 4000);
+    }
+
+    /* ── Modal xác nhận xóa ── */
+    var _formDangXoa = null;
+
+    window.moModalXoa = function (btn) {
+        var form  = btn.closest('.form-xoa-lich');
+        var ma    = form ? form.dataset.ma : '';
+        _formDangXoa = form;
+
+        var overlay = document.getElementById('modal-xoa');
+        var lblMa   = document.getElementById('modal-xoa-ma');
+        var btnXN   = document.getElementById('modal-xoa-btn-xac-nhan');
+
+        if (!overlay) return;
+        if (lblMa) lblMa.textContent = '#' + ma;
+        overlay.classList.add('hien');
+        overlay.setAttribute('aria-hidden', 'false');
+        if (btnXN) {
+            btnXN.onclick = function () {
+                if (_formDangXoa) _formDangXoa.submit();
+            };
+        }
+        // Phím Escape đóng modal
+        document.addEventListener('keydown', _escDongModal);
+    };
+
+    window.dongModalXoa = function (e) {
+        // Chỉ đóng khi click overlay (không phải box bên trong)
+        if (e && e.target !== document.getElementById('modal-xoa')) return;
+        _dongModal();
+    };
+
+    function _dongModal() {
+        var overlay = document.getElementById('modal-xoa');
+        if (overlay) {
+            overlay.classList.remove('hien');
+            overlay.setAttribute('aria-hidden', 'true');
+        }
+        _formDangXoa = null;
+        document.removeEventListener('keydown', _escDongModal);
+    }
+
+    function _escDongModal(e) {
+        if (e.key === 'Escape') _dongModal();
+    }
+
+    // Nút đóng "×" trong modal
+    var btnDong = document.querySelector('.modal-xoa-dong');
+    if (btnDong) {
+        btnDong.addEventListener('click', function () { _dongModal(); });
+    }
 })();

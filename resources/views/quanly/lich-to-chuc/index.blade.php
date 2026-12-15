@@ -12,7 +12,6 @@
                 <span class="hien-tai">Lịch tổ chức</span>
             </div>
             <h1>Lịch tổ chức</h1>
-            <p>Quản lý các ca tổ chức trải nghiệm: thêm mới, chỉnh sửa và theo dõi tình trạng chỗ.</p>
         </div>
         <a href="{{ route('quanly.lich-to-chuc.create') }}" class="btn btn-primary">
             @include('quanly.partials.icon', ['ten' => 'them'])
@@ -21,16 +20,16 @@
     </div>
 
     {{-- Thông báo --}}
-    @if (session('status'))
-        <div class="alert ok">
-            @include('quanly.partials.icon', ['ten' => 'ok'])
-            {{ session('status') }}
-        </div>
-    @endif
-    @if (session('loi'))
-        <div class="alert error">
-            @include('quanly.partials.icon', ['ten' => 'canh-bao'])
-            {{ session('loi') }}
+    @if (session('status') || session('loi'))
+        <div id="toast-thongbao" class="toast-thongbao {{ session('loi') ? 'toast-loi' : 'toast-ok' }}">
+            @if (session('loi'))
+                @include('quanly.partials.icon', ['ten' => 'canh-bao'])
+                <span>{{ session('loi') }}</span>
+            @else
+                @include('quanly.partials.icon', ['ten' => 'ok'])
+                <span>{{ session('status') }}</span>
+            @endif
+            <button type="button" class="toast-dong" onclick="this.parentElement.remove()">×</button>
         </div>
     @endif
 
@@ -40,11 +39,7 @@
         {{-- Thanh lọc --}}
         <form id="form-loc" method="GET" action="{{ route('quanly.lich-to-chuc.index') }}" class="toolbar">
 
-            {{-- Nút tìm + ô tìm kiếm --}}
-            <button class="btn btn-light" type="submit">
-                @include('quanly.partials.icon', ['ten' => 'tim'])
-                Tìm
-            </button>
+            {{-- Ô tìm kiếm (Enter để tìm) --}}
             <div class="search">
                 @include('quanly.partials.icon', ['ten' => 'tim'])
                 <input class="input" type="search" name="tu_khoa"
@@ -114,6 +109,8 @@
             @if (request()->anyFilled(['tu_khoa','MaTN','trang_thai','tu_ngay','den_ngay']))
                 <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.index') }}">Bỏ lọc</a>
             @endif
+            {{-- Submit ẩn để Enter trên ô tìm kiếm hoạt động --}}
+            <button type="submit" style="display:none"></button>
 
         </form>
 
@@ -178,12 +175,12 @@
                                     </a>
                                     <form method="POST"
                                           action="{{ route('quanly.lich-to-chuc.destroy', $lich) }}"
-                                          data-tieu-de="Xóa lịch tổ chức"
-                                          data-nut="Xóa"
-                                          data-xac-nhan="Xóa lịch #{{ $lich->MaLich }}? Thao tác này không thể hoàn tác.">
+                                          class="form-xoa-lich"
+                                          data-ma="{{ $lich->MaLich }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="icon-btn do" type="submit" title="Xóa">
+                                        <button class="icon-btn do" type="button"
+                                                onclick="moModalXoa(this)" title="Xóa">
                                             @include('quanly.partials.icon', ['ten' => 'xoa'])
                                         </button>
                                     </form>
@@ -204,6 +201,40 @@
 
         @include('quanly.partials.phan-trang', ['dsTrang' => $lichs, 'donVi' => 'ca tổ chức'])
     </section>
+
+    {{-- Modal xác nhận xóa --}}
+    <div id="modal-xoa" class="modal-xoa-overlay" aria-hidden="true" onclick="dongModalXoa(event)">
+        <div class="modal-xoa-box" role="dialog" aria-modal="true">
+            <button class="modal-xoa-dong" type="button" onclick="dongModalXoa()"
+                    aria-label="Đóng">×</button>
+            <div class="modal-xoa-header">
+                <span class="modal-xoa-icon-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4m0 3h.01"/></svg>
+                </span>
+                <h2>Xóa lịch tổ chức</h2>
+            </div>
+            <div class="modal-xoa-body">
+                <p>Bạn có chắc chắn muốn xóa lịch <strong id="modal-xoa-ma"></strong>?</p>
+                <p class="modal-xoa-canh-bao">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+                    Thao tác này không thể hoàn tác.
+                </p>
+            </div>
+            <div class="modal-xoa-footer">
+                <button class="btn btn-light" type="button" onclick="dongModalXoa()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    Hủy bỏ
+                </button>
+                <button class="btn btn-danger" type="button" id="modal-xoa-btn-xac-nhan">
+                    @include('quanly.partials.icon', ['ten' => 'xoa'])
+                    Xóa
+                </button>
+            </div>
+        </div>
+    </div>
 
 @endsection
 

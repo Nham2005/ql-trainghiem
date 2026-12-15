@@ -42,7 +42,7 @@ class LichToChucController extends Controller
             ->when($tuNgay,  fn ($q) => $q->whereDate('NgayDienRa', '>=', $tuNgay))
             ->when($denNgay, fn ($q) => $q->whereDate('NgayDienRa', '<=', $denNgay))
             ->orderBy('NgayDienRa', 'desc')
-            ->orderBy('GioBD', 'desc')
+            ->orderBy('MaLich', 'desc')
             ->paginate(15)
             ->withQueryString();
 
@@ -78,7 +78,7 @@ class LichToChucController extends Controller
 
         return redirect()
             ->route('quanly.lich-to-chuc.index')
-            ->with('status', 'Đã thêm lịch tổ chức mới thành công.');
+            ->with('toast_ok', 'Đã thêm lịch tổ chức mới thành công.');
     }
 
     // Xem chi tiết 1 ca
@@ -114,7 +114,7 @@ class LichToChucController extends Controller
 
         return redirect()
             ->route('quanly.lich-to-chuc.index')
-            ->with('status', "Đã cập nhật lịch #{$lich->MaLich} thành công.");
+            ->with('toast_ok', "Đã cập nhật lịch #{$lich->MaLich} thành công.");
     }
 
     // Xóa lịch (chỉ khi chưa có đơn hợp lệ)
