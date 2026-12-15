@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
+use App\Mail\XacNhanHoanTienMail;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class HoanTienController extends Controller
 {
@@ -160,7 +163,7 @@ class HoanTienController extends Controller
         $maNV = $this->layMaNVHienTai();
 
         try {
-            DB::transaction(function () use ($don, $maNV, $maGDHoan, $duongDanAnh) {
+            $gdHoanTien = DB::transaction(function () use ($don, $maNV, $maGDHoan, $duongDanAnh) {
                 $donKhoa = DonDatLich::where('MaDon', $don->MaDon)->lockForUpdate()->firstOrFail();
                 $daTonTai = GDHoanTien::where('MaDon', $donKhoa->MaDon)->exists();
 
@@ -168,7 +171,7 @@ class HoanTienController extends Controller
                     throw new \RuntimeException('DON_DA_XU_LY');
                 }
 
-                GDHoanTien::create([
+                $gdMoi = GDHoanTien::create([
                     'MaDon'      => $donKhoa->MaDon,
                     'MaNV'       => $maNV,
                     'SoTienHoan' => (float) $donKhoa->TongTien,
@@ -180,6 +183,8 @@ class HoanTienController extends Controller
                 $donKhoa->update([
                     'TrangThai' => 'Đã hoàn tiền',
                 ]);
+
+                return $gdMoi;
             });
         } catch (\RuntimeException $e) {
             Storage::disk('public')->delete($duongDanAnh);
@@ -203,11 +208,25 @@ class HoanTienController extends Controller
                 ->with('error', 'Không thể lưu giao dịch hoàn tiền vào CSDL: ' . $e->getMessage());
         }
 
+        // Gửi email thông báo + đính kèm ảnh biên lai cho khách hàng
+        $don->load(['khachHang', 'lich.hoatDong']);
         $tenKhach = $don->khachHang ? $don->khachHang->HoTen : 'khách hàng';
+        $emailKhach = trim((string) ($don->khachHang?->Email ?? ''));
+        $ghiChuMail = '';
+
+        if ($emailKhach !== '' && filter_var($emailKhach, FILTER_VALIDATE_EMAIL)) {
+            try {
+                Mail::to($emailKhach)->send(new XacNhanHoanTienMail($don, $gdHoanTien));
+                $ghiChuMail = ' Đã gửi email chứng từ tới ' . $emailKhach . '.';
+            } catch (\Throwable $e) {
+                Log::warning('Không gửi được email xác nhận hoàn tiền đơn #' . $don->MaDon . ': ' . $e->getMessage());
+                $ghiChuMail = ' (Chưa gửi được email tự động, vui lòng kiểm tra cấu hình MAIL trong .env).';
+            }
+        }
 
         return redirect()
             ->route('nhanvien.hoan-tien.index')
-            ->with('status', 'Xác nhận hoàn tiền thành công cho ' . $tenKhach . ' (Mã vé: ' . $don->MaVe . ', Mã GD: ' . $maGDHoan . ').');
+            ->with('status', 'Xác nhận hoàn tiền thành công cho ' . $tenKhach . ' (Mã vé: ' . $don->MaVe . ', Mã GD: ' . $maGDHoan . ').' . $ghiChuMail);
     }
 
     private function layMaNVHienTai(): ?int
