@@ -258,7 +258,7 @@ class KhachHangController extends Controller
         return view('client.account.support', compact('kh', 'lichSuTinNhan'));
     }
 
-    public function guiTinNhan(Request $request)
+   public function guiTinNhan(Request $request)
     {
         $request->validate([
             'NoiDung' => 'required|string|max:1000',
@@ -268,7 +268,7 @@ class KhachHangController extends Controller
 
         TinNhan::create([
             'MaKH'     => $this->getKhachHang()->MaKH,
-            'MaNV'     => NhanVien::first()?->MaNV,
+            'MaNV'     => null,
             'NguoiGui' => 'Khách hàng',
             'NoiDung'  => $request->NoiDung,
             'ThoiGian' => now(),

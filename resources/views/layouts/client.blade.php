@@ -215,9 +215,10 @@
                     ->get();
             @endphp
 
-            <div id="chat-box" class="{{ session('mo_chat') ? '' : 'hidden' }} fixed bottom-22 right-5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50">
-                <!-- Header khung chat -->
-                <div class="bg-nv-red text-white px-4 py-3 flex items-center justify-between">
+                    <div id="chat-box"
+                        style="bottom: 5.5rem;"
+                        class="{{ session('mo_chat') ? '' : 'hidden' }} fixed right-5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50">                <!-- Header khung chat -->
+                    <div class="bg-nv-red text-white px-4 py-3 flex items-center justify-between">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-8 h-8 rounded-full bg-nv-gold text-nv-red-dark font-serif font-bold flex items-center justify-center text-sm">NV</div>
                         <div>

@@ -92,18 +92,20 @@ Route::middleware('auth:web')->group(function (): void {
     Route::post('/dat-lich/{maDon}/gui-lai-ve', [DatLichController::class, 'guiLaiVeEmail'])->name('datlich.guilaive');
     // Route gửi tin nhắn nhanh từ bong bóng chat
     Route::post('/gui-tin-nhan', function (\Illuminate\Http\Request $request) {
-        $request->validate([
-            'NoiDung' => 'required|string|max:500',
-        ]);
-        \App\Models\TinNhan::create([
-            'MaKH'     => \Illuminate\Support\Facades\Auth::guard('web')->id(),
-            'MaNV'     => \App\Models\NhanVien::first()?->MaNV,
-            'NguoiGui' => 'Khách hàng',
-            'NoiDung'  => $request->NoiDung,
-            'ThoiGian' => now(),
-        ]);
-        return back()->with('mo_chat', true);
-    })->name('tinnhan.gui');
+    $request->validate([
+        'NoiDung' => 'required|string|max:500',
+    ]);
+
+    \App\Models\TinNhan::create([
+        'MaKH'     => \Illuminate\Support\Facades\Auth::guard('web')->id(),
+        'MaNV'     => null,
+        'NguoiGui' => 'Khách hàng',
+        'NoiDung'  => $request->NoiDung,
+        'ThoiGian' => now(),
+    ]);
+
+    return back()->with('mo_chat', true);
+})->name('tinnhan.gui');
 });
 
 // 4. KHU VỰC NỘI BỘ 3 VAI TRÒ (Admin, Quản lý, Nhân viên)
