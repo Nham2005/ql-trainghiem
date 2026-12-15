@@ -23,12 +23,9 @@ use App\Http\Middleware\EnsureUserRole;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\NhanVien\DanhGiaController;
 use App\Http\Controllers\NhanVien\CheckInController;
-<<<<<<< Updated upstream
 use App\Http\Controllers\NhanVien\HoanTienController;
 use App\Http\Controllers\NhanVien\HoTroController;
-=======
 use App\Http\Controllers\QuanLy\KhachHangQuanTriController;
->>>>>>> Stashed changes
 
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
