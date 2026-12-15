@@ -57,7 +57,7 @@
 
             <form method="POST" action="{{ route('login.store') }}" class="login-form">
                 @csrf
-
+                <input type="hidden" name="redirect" value="{{ request('redirect', old('redirect')) }}">
                 <div class="form-field">
                     <label for="email">Email</label>
                     <div class="input-wrap">
@@ -91,7 +91,7 @@
                         <span>Đăng nhập</span>
                     </button>
 
-                    <a class="register-button" href="{{ route('dangky') }}">
+                    <a class="register-button" href="{{ route('dangky', array_filter(['redirect' => request('redirect', old('redirect'))])) }}">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6m3-3h-6" /></svg>
                         <span>Đăng ký</span>
                     </a>

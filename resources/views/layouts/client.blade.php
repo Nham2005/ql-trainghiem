@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Nét Việt - Tinh hoa làng nghề Việt')</title>
 
     <!-- Font chữ & Icon -->
@@ -29,6 +30,7 @@
             }
         }
     </script>
+    @stack('styles')
 </head>
 <body class="bg-nv-cream text-gray-800 font-sans flex flex-col min-h-screen">
 
@@ -351,5 +353,6 @@
 
         window.addEventListener('load', cuonXuongCuoiChat);
     </script>
+    @stack('scripts')
 </body>
 </html>

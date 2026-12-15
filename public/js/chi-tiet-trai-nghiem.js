@@ -1,42 +1,81 @@
 document.addEventListener("DOMContentLoaded", function () {
     // 1. Thanh 4 tab cố định: bấm lướt mượt xuống khu vực & tự active khi cuộn
+    const thanhTab = document.getElementById("thanh-tab-chitiet");
     const danhSachTab = document.querySelectorAll("#thanh-tab-chitiet .tab-nv");
     const danhSachMuc = document.querySelectorAll(".khu-vuc-tab");
+
+    function layChieuCaoHeaderVaTab() {
+        const header = document.querySelector("header");
+        const hHeader = header ? header.offsetHeight : 80;
+        const hTab = thanhTab ? thanhTab.offsetHeight : 44;
+        return hHeader + hTab;
+    }
+
+    function kichHoatTab(targetId) {
+        danhSachTab.forEach((tab) => {
+            const isMatch = tab.getAttribute("data-target") === targetId;
+            tab.classList.toggle("active", isMatch);
+            if (isMatch && thanhTab) {
+                tab.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest",
+                    inline: "center",
+                });
+            }
+        });
+    }
 
     danhSachTab.forEach((tab) => {
         tab.addEventListener("click", function (e) {
             e.preventDefault();
             const targetId = this.getAttribute("data-target");
             const mucDich = document.getElementById(targetId);
+            if (!mucDich) return;
 
-            danhSachTab.forEach((t) => t.classList.remove("active"));
-            this.classList.add("active");
+            kichHoatTab(targetId);
 
-            if (mucDich) {
-                mucDich.scrollIntoView({ behavior: "smooth", block: "start" });
-            }
+            // Chỗ 1: tính vị trí đích khi bấm tab
+            const chieuCaoTab = layChieuCaoHeaderVaTab();
+            const viTriDich =
+                mucDich.getBoundingClientRect().top +
+                window.scrollY -
+                chieuCaoTab -
+                20;
+
+            window.scrollTo({
+                top: Math.max(0, viTriDich),
+                behavior: "smooth",
+            });
         });
     });
 
-    window.addEventListener("scroll", function () {
-        let idHienTai = "";
-        const viTriCuon = window.scrollY + 120;
+    function capNhatTabKhiCuon() {
+        if (!danhSachMuc.length) return;
+        // Chỗ 2: tính mốc kiểm tra khi đang cuộn trang
+        const chieuCaoTab = layChieuCaoHeaderVaTab();
+        const mocKiemTra = chieuCaoTab + 45;
+
+        let idHienTai = danhSachMuc[0].getAttribute("id");
 
         danhSachMuc.forEach((muc) => {
-            if (viTriCuon >= muc.offsetTop) {
+            const topSoVoiManHinh = muc.getBoundingClientRect().top;
+            if (topSoVoiManHinh <= mocKiemTra) {
                 idHienTai = muc.getAttribute("id");
             }
         });
 
-        if (idHienTai) {
-            danhSachTab.forEach((tab) => {
-                tab.classList.toggle(
-                    "active",
-                    tab.getAttribute("data-target") === idHienTai,
-                );
-            });
+        if (
+            window.innerHeight + window.scrollY >=
+            document.documentElement.scrollHeight - 10
+        ) {
+            idHienTai = danhSachMuc[danhSachMuc.length - 1].getAttribute("id");
         }
-    });
+
+        kichHoatTab(idHienTai);
+    }
+
+    window.addEventListener("scroll", capNhatTabKhiCuon, { passive: true });
+    capNhatTabKhiCuon();
 
     // 2. Nút Chia sẻ
     const btnChiaSe = document.getElementById("btn-chia-se");
@@ -310,4 +349,80 @@ document.addEventListener("DOMContentLoaded", function () {
     veLichThang();
     veDanhSachCa();
     capNhatTien();
+
+    // 6. Chặn submit form đặt lịch khi chưa đăng nhập & mở popup "Yêu cầu đăng nhập"
+    const daDangNhap = khung.dataset.daDangNhap === "1";
+    const formDatLich = document.getElementById("form-dat-lich");
+    const btnDatLichNgay = document.getElementById("btn-dat-lich-ngay");
+    const modalDangNhap = document.getElementById("modal-yeu-cau-dang-nhap");
+    const btnDongModal = document.getElementById("btn-dong-modal-dang-nhap");
+    const linkDangNhapNgay = document.getElementById("link-dang-nhap-ngay");
+
+    function capNhatLinkDangNhapDatLich() {
+        if (!formDatLich || !linkDangNhapNgay) return;
+
+        const actionUrl = formDatLich.getAttribute("action") || "";
+        const params = new URLSearchParams({
+            MaLich: document.getElementById("input-ma-lich")?.value || "",
+            SLNguoiLon:
+                document.getElementById("input-so-nl")?.value || String(soNL),
+            SLTreEm:
+                document.getElementById("input-so-te")?.value || String(soTE),
+        });
+
+        const urlDatLich = `${actionUrl}?${params.toString()}`;
+        const baseHref =
+            linkDangNhapNgay.dataset.baseHref ||
+            (linkDangNhapNgay.getAttribute("href") || "/dang-nhap").split(
+                "?",
+            )[0];
+
+        linkDangNhapNgay.setAttribute(
+            "href",
+            `${baseHref}?redirect=${encodeURIComponent(urlDatLich)}`,
+        );
+    }
+
+    function moModalDangNhap() {
+        if (!modalDangNhap) return;
+        capNhatLinkDangNhapDatLich();
+        modalDangNhap.classList.remove("hidden");
+        modalDangNhap.classList.add("flex");
+    }
+
+    function dongModalDangNhap() {
+        if (!modalDangNhap) return;
+        modalDangNhap.classList.add("hidden");
+        modalDangNhap.classList.remove("flex");
+    }
+
+    function xuLyChanChuaDangNhap(e) {
+        if (!daDangNhap) {
+            e.preventDefault();
+            moModalDangNhap();
+            return true;
+        }
+        return false;
+    }
+
+    btnDatLichNgay?.addEventListener("click", xuLyChanChuaDangNhap);
+    formDatLich?.addEventListener("submit", xuLyChanChuaDangNhap);
+
+    btnDongModal?.addEventListener("click", dongModalDangNhap);
+
+    modalDangNhap?.addEventListener("click", function (e) {
+        if (e.target === modalDangNhap) {
+            dongModalDangNhap();
+        }
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (
+            e.key === "Escape" &&
+            modalDangNhap &&
+            !modalDangNhap.classList.contains("hidden")
+        ) {
+            dongModalDangNhap();
+        }
+    });
 });

@@ -3,7 +3,7 @@
 @section('title', 'Lịch đã đặt - Nét Việt')
 
 @section('content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-8">
     <div class="text-xs text-gray-400 mb-6">
         <a href="{{ route('home') }}" class="hover:text-nv-red">Trang chủ</a> /
         <span>Tài khoản</span> /
@@ -21,48 +21,50 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-        <!-- Sidebar trái -->
-        <div class="lg:col-span-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Sidebar trái (3/12) -->
+        <div class="lg:col-span-3">
             @include('client.account.sidebar')
         </div>
 
-        <!-- Danh sách đơn bên phải -->
-        <div class="lg:col-span-3">
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <!-- Danh sách đơn bên phải (9/12) -->
+        <div class="lg:col-span-9">
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
                 <!-- Tiêu đề & Ô tìm kiếm -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-100">
                     <h2 class="font-serif text-2xl font-bold text-gray-900">Lịch đã đặt</h2>
-                    <form method="GET" action="{{ route('khachhang.dondat') }}" class="relative w-full sm:w-64">
+                    <form method="GET" action="{{ route('khachhang.dondat') }}" class="relative w-full sm:w-80">
                         <input type="hidden" name="trang_thai" value="{{ $trangThai }}">
-                        <input type="text" name="q" value="{{ $tuKhoa }}" placeholder="Tìm mã vé, tên trải nghiệm..."
-                               class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-nv-red">
-                        <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3 top-2.5"></i>
+                        <input type="text" name="q" value="{{ $tuKhoa }}" placeholder="Tìm theo mã vé, tên trải nghiệm..."
+                               class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-nv-red">
+                        <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3 top-3"></i>
                     </form>
                 </div>
 
                 <!-- Các Tab lọc theo trạng thái -->
+                @php
+                    $tabs = [
+                        ['key' => 'tat-ca',         'label' => 'Tất cả',             'count' => $demTatCa],
+                        ['key' => 'cho-thanh-toan', 'label' => 'Chờ thanh toán',   'count' => $demChoTT],
+                        ['key' => 'sap-dien-ra',    'label' => 'Sắp diễn ra',      'count' => $demSapDienRa],
+                        ['key' => 'da-tham-gia',    'label' => 'Đã tham gia',      'count' => $demDaThamGia],
+                        ['key' => 'da-huy',         'label' => 'Đã hủy / Hoàn tiền', 'count' => $demDaHuy],
+                    ];
+                @endphp
+
                 <div class="flex flex-wrap gap-2 py-4 border-b border-gray-100 text-xs">
-                    <a href="{{ route('khachhang.dondat', ['trang_thai' => 'tat-ca']) }}"
-                       class="px-3.5 py-2 rounded-xl font-semibold transition {{ $trangThai === 'tat-ca' ? 'bg-nv-red text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
-                        Tất cả ({{ $demTatCa }})
-                    </a>
-                    <a href="{{ route('khachhang.dondat', ['trang_thai' => 'cho-thanh-toan']) }}"
-                       class="px-3.5 py-2 rounded-xl font-semibold transition {{ $trangThai === 'cho-thanh-toan' ? 'bg-nv-red text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
-                        Chờ thanh toán ({{ $demChoTT }})
-                    </a>
-                    <a href="{{ route('khachhang.dondat', ['trang_thai' => 'sap-dien-ra']) }}"
-                       class="px-3.5 py-2 rounded-xl font-semibold transition {{ $trangThai === 'sap-dien-ra' ? 'bg-nv-red text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
-                        Sắp diễn ra ({{ $demSapDienRa }})
-                    </a>
-                    <a href="{{ route('khachhang.dondat', ['trang_thai' => 'da-tham-gia']) }}"
-                       class="px-3.5 py-2 rounded-xl font-semibold transition {{ $trangThai === 'da-tham-gia' ? 'bg-nv-red text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
-                        Đã tham gia ({{ $demDaThamGia }})
-                    </a>
-                    <a href="{{ route('khachhang.dondat', ['trang_thai' => 'da-huy']) }}"
-                       class="px-3.5 py-2 rounded-xl font-semibold transition {{ $trangThai === 'da-huy' ? 'bg-nv-red text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
-                        Đã hủy / Hoàn tiền ({{ $demDaHuy }})
-                    </a>
+                    @foreach($tabs as $tab)
+                        @php
+                            $params = ['trang_thai' => $tab['key']];
+                            if (!empty($tuKhoa)) {
+                                $params['q'] = $tuKhoa;
+                            }
+                        @endphp
+                        <a href="{{ route('khachhang.dondat', $params) }}"
+                           class="px-3.5 py-2 rounded-xl font-semibold transition {{ $trangThai === $tab['key'] ? 'bg-nv-red text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
+                            {{ $tab['label'] }} ({{ $tab['count'] }})
+                        </a>
+                    @endforeach
                 </div>
 
                 <!-- Danh sách từng thẻ đơn -->
@@ -73,88 +75,156 @@
                             $hd = $lich?->hoatDong;
                             $hdv = $lich?->huongDanVien;
                             $coTheDoiHuy = in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra']);
+                            $coTheXemVe = in_array($don->TrangThai, ['Đã thanh toán', 'Sắp diễn ra', 'Đã tham gia']);
+
+                            $thuMap = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+                            $ngayText = $lich?->NgayDienRa
+                                ? (($thuMap[$lich->NgayDienRa->dayOfWeek] ?? '') . ', ' . $lich->NgayDienRa->format('d/m/Y'))
+                                : '';
+                            $gioText = $lich?->GioBD ? substr((string) $lich->GioBD, 0, 5) : '';
+
+                            $soNgayConLai = null;
+                            if ($lich?->NgayDienRa && in_array($don->TrangThai, ['Đã thanh toán', 'Sắp diễn ra'])) {
+                                $diff = now()->startOfDay()->diffInDays($lich->NgayDienRa->copy()->startOfDay(), false);
+                                if ($diff > 0) {
+                                    $soNgayConLai = 'Còn ' . $diff . ' ngày';
+                                } elseif ($diff === 0) {
+                                    $soNgayConLai = 'Diễn ra hôm nay';
+                                }
+                            }
+
+                            $anhRaw = $hd?->HinhAnh
+                                ?? $hd?->AnhDaiDien
+                                ?? $hd?->AnhBia
+                                ?? $hd?->HinhAnhDaiDien
+                                ?? null;
+
+                            if ($anhRaw && \Illuminate\Support\Str::startsWith($anhRaw, ['http://', 'https://'])) {
+                                $anhUrl = $anhRaw;
+                            } elseif ($anhRaw) {
+                                $cleanPath = ltrim(str_replace(['public/', 'storage/'], '', $anhRaw), '/');
+                                if (!\Illuminate\Support\Str::startsWith($cleanPath, 'hoat-dong/')) {
+                                    $cleanPath = 'hoat-dong/' . $cleanPath;
+                                }
+                                $anhUrl = asset('storage/' . $cleanPath);
+                            } else {
+                                $anhUrl = null;
+                            }
                         @endphp
 
-                        <div class="border border-gray-200 rounded-2xl p-4 sm:p-5 hover:border-nv-red/40 transition">
-                            <div class="flex flex-col md:flex-row justify-between gap-4">
-                                <!-- Thông tin bên trái -->
-                                <div class="space-y-1.5">
-                                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                                        <span class="px-2.5 py-0.5 rounded-full font-semibold
-                                            @if(in_array($don->TrangThai, ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền'])) bg-red-50 text-nv-red
-                                            @elseif($don->TrangThai === 'Chờ thanh toán') bg-amber-50 text-amber-700
-                                            @else bg-emerald-50 text-emerald-700 @endif">
-                                            ● {{ $don->TrangThai }}
-                                        </span>
-                                        <span class="text-gray-400">Mã vé: <strong class="text-gray-700">{{ $don->MaVe ?? ('NV-' . $don->MaDon) }}</strong></span>
+                        <div class="border border-gray-200 rounded-2xl p-5 hover:border-gray-300 transition">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                                <!-- Ảnh thumbnail + Thông tin bên trái -->
+                                <div class="flex flex-col sm:flex-row items-start gap-4 min-w-0 flex-1">
+                                    <div class="w-full sm:w-24 h-24 rounded-xl overflow-hidden bg-stone-100 border border-stone-200/80 shrink-0 flex items-center justify-center">
+                                        @if($anhUrl)
+                                            <img src="{{ $anhUrl }}"
+                                                 alt="{{ $hd?->TenTN ?? 'Trải nghiệm làng nghề' }}"
+                                                 class="w-full h-full object-cover"
+                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                            <span class="hidden w-full h-full items-center justify-center text-stone-400 text-xl">
+                                                <i class="fa-regular fa-image"></i>
+                                            </span>
+                                        @else
+                                            <span class="text-stone-400 text-xl">
+                                                <i class="fa-regular fa-image"></i>
+                                            </span>
+                                        @endif
                                     </div>
 
-                                    <h3 class="font-bold text-base text-gray-900">{{ $hd?->TenTN ?? 'Hoạt động trải nghiệm' }}</h3>
+                                    <div class="space-y-1.5 min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                                            <span class="px-2.5 py-0.5 rounded-full font-semibold
+                                                @if(in_array($don->TrangThai, ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền'])) bg-red-50 text-nv-red
+                                                @elseif($don->TrangThai === 'Chờ thanh toán') bg-amber-50 text-amber-700
+                                                @else bg-emerald-50 text-emerald-700 @endif">
+                                                ● {{ $don->TrangThai }}
+                                            </span>
+                                            <span class="text-stone-400">Mã vé: <strong class="text-stone-600 font-semibold">{{ $don->MaVe ?? ('NV-' . $don->MaDon) }}</strong></span>
+                                        </div>
 
-                                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                                        <span>
-                                            <i class="fa-regular fa-calendar text-nv-red mr-1"></i>
-                                            {{ $lich?->NgayDienRa ? $lich->NgayDienRa->format('d/m/Y') : '' }} - {{ $lich?->GioBD }}
-                                        </span>
-                                        <span>
-                                            <i class="fa-solid fa-users text-nv-red mr-1"></i>
-                                            {{ $don->SLNguoiLon }} NL{{ $don->SLTreEm > 0 ? ', ' . $don->SLTreEm . ' TE' : '' }}
-                                        </span>
-                                        <span>
-                                            <i class="fa-solid fa-location-dot text-nv-red mr-1"></i>
-                                            {{ $hd?->diaDiem?->TenTinh ?? 'Việt Nam' }}
-                                        </span>
+                                        <h3 class="font-bold text-base text-gray-900">{{ $hd?->TenTN ?? 'Hoạt động trải nghiệm' }}</h3>
+
+                                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
+                                            @if($ngayText || $gioText)
+                                                <span class="inline-flex items-center gap-1.5">
+                                                    <i class="fa-regular fa-calendar text-stone-400"></i>
+                                                    {{ trim($ngayText . ($gioText ? ' ' . $gioText : '')) }}
+                                                </span>
+                                            @endif
+                                            <span class="inline-flex items-center gap-1.5">
+                                                <i class="fa-regular fa-user text-stone-400"></i>
+                                                {{ $don->SLNguoiLon }} NL{{ $don->SLTreEm > 0 ? ' · ' . $don->SLTreEm . ' TE' : '' }}
+                                            </span>
+                                            <span class="inline-flex items-center gap-1.5">
+                                                <i class="fa-solid fa-location-dot text-stone-400"></i>
+                                                {{ $hd?->diaDiem?->TenTinh ?? 'Việt Nam' }}
+                                            </span>
+                                        </div>
+
+                                        @if($hdv)
+                                            <p class="text-xs text-stone-500 flex items-center gap-1.5">
+                                                <i class="fa-regular fa-id-badge text-stone-400"></i>
+                                                <span>HDV: <strong class="text-stone-700 font-medium">{{ $hdv->TenHDV }}</strong> ({{ $hdv->SDT }})</span>
+                                            </p>
+                                        @endif
+
+                                        @if($soNgayConLai)
+                                            <p class="text-xs text-stone-400 flex items-center gap-1.5">
+                                                <i class="fa-regular fa-clock text-stone-400"></i>
+                                                <span>{{ $soNgayConLai }}</span>
+                                            </p>
+                                        @endif
+
+                                        @if($don->hoanTien)
+                                            <p class="text-xs text-stone-500 flex items-center gap-1.5 pt-0.5">
+                                                <i class="fa-solid fa-rotate-left text-stone-400"></i>
+                                                <span>Mã GD hoàn: <strong class="text-stone-700 font-medium">{{ $don->hoanTien->MaGDHoan }}</strong> · {{ number_format($don->hoanTien->SoTienHoan, 0, ',', '.') }}đ</span>
+                                            </p>
+                                        @endif
                                     </div>
-
-                                    <!-- Thông tin Hướng dẫn viên phụ trách -->
-                                    @if($hdv)
-                                        <p class="text-xs text-gray-500">
-                                            <i class="fa-solid fa-user-tie text-nv-gold mr-1"></i>
-                                            Hướng dẫn viên: <strong class="text-gray-700">{{ $hdv->TenHDV }}</strong> ({{ $hdv->SDT }})
-                                        </p>
-                                    @endif
-
-                                    <!-- Thông tin hoàn tiền nếu có -->
-                                    @if($don->hoanTien)
-                                        <p class="text-xs text-amber-700 bg-amber-50 inline-block px-2.5 py-1 rounded-lg mt-1">
-                                            Mã GD hoàn: <strong>{{ $don->hoanTien->MaGDHoan }}</strong> • Số tiền hoàn: <strong>{{ number_format($don->hoanTien->SoTienHoan, 0, ',', '.') }}đ</strong>
-                                        </p>
-                                    @endif
                                 </div>
 
                                 <!-- Giá tiền & Nút thao tác bên phải -->
-                                <div class="flex flex-row md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-gray-100 shrink-0">
+                                <div class="flex flex-row md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-gray-100 shrink-0 md:min-w-[190px]">
                                     <span class="font-bold text-lg text-nv-red">
                                         {{ number_format($don->TongTien, 0, ',', '.') }}đ
                                     </span>
 
-                                    <!-- ĐÂY LÀ KHỐI CHỨA CÁC NÚT THAO TÁC -->
-                                    <div class="flex flex-wrap gap-2 mt-2">
+                                    <div class="flex flex-wrap md:justify-end gap-2 mt-2">
+                                        @if($coTheXemVe)
+                                            <a href="{{ route('datlich.ve', $don->MaDon) }}"
+                                               class="inline-flex items-center gap-1.5 border border-stone-200 hover:border-stone-300 bg-white text-stone-700 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                                <i class="fa-solid fa-qrcode text-stone-400"></i>
+                                                <span>Xem vé QR</span>
+                                            </a>
+                                        @endif
+
                                         @if($don->TrangThai === 'Chờ thanh toán')
                                             <a href="{{ route('thanhtoan.show', $don->MaDon) }}"
-                                               class="bg-nv-red hover:bg-nv-red-dark text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-                                                Thanh toán tiếp
+                                               class="inline-flex items-center gap-1.5 bg-nv-red hover:bg-nv-red-dark text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                                <i class="fa-regular fa-credit-card text-white/85"></i>
+                                                <span>Thanh toán tiếp</span>
                                             </a>
                                         @endif
 
                                         @if($coTheDoiHuy)
-                                            <!-- Nút mở Modal Đổi lịch (K15) -->
-                                            <button onclick="moModal('modal-doi-{{ $don->MaDon }}')"
-                                                    class="border border-gray-300 hover:border-nv-red text-gray-700 hover:text-nv-red px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                            <button type="button" onclick="moModal('modal-doi-{{ $don->MaDon }}')"
+                                                    class="border border-stone-200 hover:border-stone-300 text-stone-700 px-3 py-1.5 rounded-lg text-xs font-medium transition">
                                                 Đổi lịch
                                             </button>
 
-                                            <!-- Nút mở Modal Hủy lịch (K14) -->
-                                            <button onclick="moModal('modal-huy-{{ $don->MaDon }}')"
-                                                    class="border border-red-200 bg-red-50 hover:bg-nv-red text-nv-red hover:text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                            <button type="button" onclick="moModal('modal-huy-{{ $don->MaDon }}')"
+                                                    class="border border-red-200/80 hover:border-nv-red text-nv-red px-3 py-1.5 rounded-lg text-xs font-medium transition">
                                                 Hủy lịch
                                             </button>
                                         @endif
 
                                         @if($don->TrangThai === 'Đã tham gia')
-                                            <button onclick="moModal('modal-danhgia-{{ $don->MaDon }}')"
-                                                    class="bg-nv-gold hover:bg-amber-500 text-nv-red-dark px-3 py-1.5 rounded-lg text-xs font-bold transition">
-                                                ★ Viết đánh giá
+                                            <button type="button" onclick="moModal('modal-danhgia-{{ $don->MaDon }}')"
+                                                    class="inline-flex items-center gap-1.5 border border-amber-300 bg-amber-50/70 hover:bg-amber-100/70 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                                <i class="fa-regular fa-star text-amber-600"></i>
+                                                <span>Viết đánh giá</span>
                                             </button>
                                         @endif
                                     </div>
@@ -166,7 +236,7 @@
                         @if($coTheDoiHuy)
                         <div id="modal-doi-{{ $don->MaDon }}" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-                                <button onclick="dongModal('modal-doi-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
+                                <button type="button" onclick="dongModal('modal-doi-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
                                     <i class="fa-solid fa-xmark text-lg"></i>
                                 </button>
 
@@ -215,7 +285,7 @@
                         <!-- ================= MODAL HỦY LỊCH (K14) ================= -->
                         <div id="modal-huy-{{ $don->MaDon }}" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-                                <button onclick="dongModal('modal-huy-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
+                                <button type="button" onclick="dongModal('modal-huy-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
                                     <i class="fa-solid fa-xmark text-lg"></i>
                                 </button>
 
@@ -270,7 +340,7 @@
                         @if($don->TrangThai === 'Đã tham gia')
                         <div id="modal-danhgia-{{ $don->MaDon }}" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
-                                <button onclick="dongModal('modal-danhgia-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
+                                <button type="button" onclick="dongModal('modal-danhgia-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
                                     <i class="fa-solid fa-xmark text-lg"></i>
                                 </button>
 

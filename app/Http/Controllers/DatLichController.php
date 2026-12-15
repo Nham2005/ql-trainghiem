@@ -218,7 +218,7 @@ class DatLichController extends Controller
     }
 
     // Nhận kết quả VNPay trả về sau khi khách thanh toán xong
-    public function ketQuaVNPay(Request $request)
+   public function ketQuaVNPay(Request $request)
     {
         $vnp_TxnRef = $request->get('vnp_TxnRef'); // Dạng: MaDon_timestamp
         $maDon = explode('_', (string) $vnp_TxnRef)[0];
@@ -234,7 +234,7 @@ class DatLichController extends Controller
             $don->ThoiGianTT = now();
             $don->save();
 
-            return redirect()->route('khachhang.dondat')
+            return redirect()->route('datlich.ve', $don->MaDon)
                 ->with('thanh_cong', 'Thanh toán VNPay thành công cho vé ' . $don->MaVe . '! Hẹn gặp bạn tại làng nghề.');
         }
 
@@ -250,8 +250,52 @@ class DatLichController extends Controller
         $don->ThoiGianTT = now();
         $don->save();
 
-        return redirect()->route('khachhang.dondat')
+        return redirect()->route('datlich.ve', $don->MaDon)
             ->with('thanh_cong', 'Xác nhận thanh toán QR thành công cho vé ' . $don->MaVe . '!');
+    }
+
+    public function xemVeThanhCong($maDon)
+    {
+        $don = \App\Models\DonDatLich::with([
+            'lich.hoatDong.danhMuc',
+            'lich.hoatDong.diaDiem',
+            'lich.huongDanVien',
+            'khachHang',
+        ])->where('MaDon', $maDon)->firstOrFail();
+
+        return view('client.ve_thanh_cong', compact('don'));    }
+
+    public function guiLaiVeEmail($maDon)
+    {
+        $don = DonDatLich::with([
+            'lich.hoatDong.diaDiem',
+            'khachHang',
+        ])->where('MaKH', Auth::guard('web')->id())
+          ->where('MaDon', $maDon)
+          ->firstOrFail();
+
+        $emailNhan = $don->khachHang?->Email ?? Auth::guard('web')->user()?->email;
+
+        if (empty($emailNhan)) {
+            return response()->json([
+                'message' => 'Tài khoản này chưa có địa chỉ email.'
+            ], 422);
+        }
+
+       try {
+            \Illuminate\Support\Facades\Mail::send('client.gui_ve_qua_mail', ['don' => $don], function ($message) use ($emailNhan, $don) {
+                $message->to($emailNhan)
+                    ->subject('[Nét Việt] Vé điện tử trải nghiệm - ' . $don->MaVe);
+            });
+
+            return response()->json([
+                'message' => 'Đã gửi vé điện tử tới email ' . $emailNhan . '.'
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => 'Lỗi gửi mail: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     // ================= 5. ĐÁNH GIÁ TRẢI NGHIỆM (SAU KHI ĐÃ THAM GIA) =================

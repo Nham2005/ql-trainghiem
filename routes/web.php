@@ -81,6 +81,9 @@ Route::middleware('auth:web')->group(function (): void {
     Route::post('/thanh-toan/{maDon}/vnpay', [DatLichController::class, 'thanhToanVNPay'])->name('thanhtoan.vnpay');
     Route::get('/thanh-toan-vnpay-return', [DatLichController::class, 'ketQuaVNPay'])->name('thanhtoan.vnpay.return');
     Route::post('/thanh-toan/{maDon}/qr', [DatLichController::class, 'xacNhanQR'])->name('thanhtoan.qr');
+    // Vé điện tử & mã QR sau khi thanh toán thành công
+    Route::get('/dat-lich/{maDon}/ve', [DatLichController::class, 'xemVeThanhCong'])->name('datlich.ve');
+    Route::post('/dat-lich/{maDon}/gui-lai-ve', [DatLichController::class, 'guiLaiVeEmail'])->name('datlich.guilaive');
     // Route gửi tin nhắn nhanh từ bong bóng chat
     Route::post('/gui-tin-nhan', function (\Illuminate\Http\Request $request) {
         $request->validate([

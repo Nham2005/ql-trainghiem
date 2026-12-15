@@ -81,7 +81,15 @@ class AuthenticatedSessionController extends Controller
             Auth::guard('web')->login($customer, $remember);
             $request->session()->regenerate();
 
-            return redirect()->route('customer.dashboard');
+            $redirect = $request->input('redirect');
+
+            // Nếu có truyền link đặt lịch (bắt đầu bằng "/" và không phải "//") thì quay về đúng link đó
+            if (is_string($redirect) && str_starts_with($redirect, '/') && !str_starts_with($redirect, '//')) {
+                return redirect()->to($redirect);
+            }
+
+            // Nếu không có (đăng nhập bình thường) thì về trang chủ
+            return redirect()->route('home');
         }
 
         return $this->invalidCredentials();
@@ -143,5 +151,36 @@ class AuthenticatedSessionController extends Controller
         Auth::guard('staff')->logout();
 
         return redirect()->route('login')->withErrors(['email' => 'Tài khoản chưa được gán vai trò hợp lệ.']);
+    }
+
+    private function resolveSafeRedirect(Request $request): ?string
+    {
+        $redirect = $request->input('redirect');
+
+        if (!is_string($redirect)) {
+            return null;
+        }
+
+        $redirect = trim($redirect);
+        if ($redirect === '') {
+            return null;
+        }
+
+        // Chỉ nhận đường dẫn nội bộ bắt đầu bằng "/" và không phải "//..." (chống open redirect)
+        if (str_starts_with($redirect, '/') && !str_starts_with($redirect, '//')) {
+            return $redirect;
+        }
+
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        $targetHost = parse_url($redirect, PHP_URL_HOST);
+
+        if ($appHost && $targetHost && hash_equals((string) $appHost, (string) $targetHost)) {
+            $path = parse_url($redirect, PHP_URL_PATH) ?: '/';
+            $query = parse_url($redirect, PHP_URL_QUERY);
+
+            return $path . ($query ? '?' . $query : '');
+        }
+
+        return null;
     }
 }

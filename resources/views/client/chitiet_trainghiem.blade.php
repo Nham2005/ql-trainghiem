@@ -30,7 +30,7 @@
 @endphp
 
 <div class="trang-chitiet-netviet bg-[#FAF7F0] min-h-screen pb-16">
-    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 pt-5">
+    <div class="max-w-[1200px] mx-auto px-6 sm:px-8">
 
         {{-- 1. NÚT QUAY VỀ TRANG CHỦ & BREADCRUMB --}}
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-stone-200/70">
@@ -133,21 +133,21 @@
             </div>
         </div>
 
-        {{-- 3. THANH 4 TAB CỐ ĐỊNH TRÊN ĐẦU KHI CUỘN --}}
-        <div class="sticky top-0 z-30 bg-[#FAF7F0] pt-2 border-b border-stone-200 mb-6 flex items-center gap-6 overflow-x-auto" id="thanh-tab-chitiet">
+        {{-- 4. BỐ CỤC CHÍNH 2 CỘT: CỘT TRÁI (ẢNH GỌN + NỘI DUNG) + CỘT PHẢI ĐẶT VÉ --}}
+        {{-- THANH 4 TAB CỐ ĐỊNH NGAY DƯỚI HEADER KHI CUỘN --}}
+        <div id="thanh-tab-chitiet"
+             class="sticky top-16 md:top-20 z-30 bg-[#FDFBF7]/95 backdrop-blur-sm pt-2 border-b border-stone-200 mb-6 flex items-center gap-6">
             <a href="#gioi-thieu" data-target="gioi-thieu" class="tab-nv active whitespace-nowrap">Giới thiệu &amp; lịch trình</a>
             <a href="#dia-diem" data-target="dia-diem" class="tab-nv whitespace-nowrap">Địa điểm</a>
             <a href="#huong-dan-vien" data-target="huong-dan-vien" class="tab-nv whitespace-nowrap">Hướng dẫn viên</a>
             <a href="#danh-gia" data-target="danh-gia" class="tab-nv whitespace-nowrap">Đánh giá ({{ $tongDanhGia }})</a>
         </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
 
-        {{-- 4. BỐ CỤC CHÍNH 2 CỘT: CỘT TRÁI (ẢNH GỌN + NỘI DUNG) + CỘT PHẢI ĐẶT VÉ --}}
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
+            {{-- CỘT TRÁI --}}
+            <div class="lg:col-span-8 space-y-6">
 
-            {{-- CỘT TRÁI (2/3) --}}
-            <div class="lg:col-span-2 space-y-6">
-
-                {{-- 1 ẢNH DUY NHẤT GỌN ĐẸP TỈ LỆ 16:9 VỪA KHUNG CỘT NỘI DUNG (KHÔNG BỊ KÉO GIÃN VỠ NÉT) --}}
+                {{-- ẢNH CHÍNH --}}
                 <div class="khung-anh-trong rounded-2xl w-full aspect-[16/9] max-h-[400px] shadow-2xs">
                     @if($srcAnhChinh)
                         <img src="{{ $srcAnhChinh }}"
@@ -374,13 +374,14 @@
                 </div>
             </div>
 
-            {{-- CỘT PHẢI (1/3): KHUNG ĐẶT VÉ TƯƠNG TÁC --}}
-            <div class="lg:col-span-1 lg:sticky lg:top-16"
+            {{-- CỘT PHẢI: KHUNG ĐẶT VÉ TƯƠNG TÁC --}}
+            <div class="lg:col-span-4 lg:sticky lg:top-24"
                  id="khung-dat-ve-chitiet"
                  data-lich='@json($duLieuLichJson)'
                  data-ngay-mac-dinh="{{ $ngayMacDinh }}"
                  data-gia-nguoi-lon="{{ (int) $traiNghiem->GiaNguoiLon }}"
-                 data-gia-tre-em="{{ (int) ($traiNghiem->GiaTreEm ?? 0) }}">
+                 data-gia-tre-em="{{ (int) ($traiNghiem->GiaTreEm ?? 0) }}"
+                 data-da-dang-nhap="{{ auth()->check() ? '1' : '0' }}">
 
                 <div class="bg-white rounded-2xl p-5 border border-stone-200/80 border-t-4 border-t-[#9E1B1B] shadow-2xs">
                     <div class="flex items-center justify-between pb-3.5 border-b border-stone-100">
@@ -472,39 +473,30 @@
                     </div>
 
                     {{-- Hoạt động bị Quản lý "Tạm ngưng" thì không cho đặt lịch mới --}}
-                    @if ($traiNghiem->TrangThai === 'Đang mở')
-                    <form action="{{ route('datlich.create', $traiNghiem->MaTN) }}" method="GET" id="form-dat-lich">
-                        <input type="hidden" name="MaLich" id="input-ma-lich" value="">
-                        <input type="hidden" name="SLNguoiLon" id="input-so-nl" value="2">
-                        <input type="hidden" name="SLTreEm" id="input-so-te" value="0">
+                   @if ($traiNghiem->TrangThai === 'Đang mở')
+                        <form id="form-dat-lich" action="{{ url('/dat-lich/' . $traiNghiem->MaTN) }}" method="GET" class="mt-2">
+                            <input type="hidden" name="MaLich" id="input-ma-lich" value="">
+                            <input type="hidden" name="SLNguoiLon" id="input-so-nl" value="2">
+                            <input type="hidden" name="SLTreEm" id="input-so-te" value="0">
 
-                        <button type="submit" id="btn-dat-lich-ngay"
-                                class="w-full bg-[#9E1B1B] hover:bg-[#7F1D1D] text-white font-semibold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                            </svg>
-                            <span>Đặt lịch ngay</span>
-                        </button>
-                    </form>
+                            <button type="submit" id="btn-dat-lich-ngay"
+                                    class="w-full bg-[#9E1B1B] hover:bg-[#7F1D1D] text-white font-semibold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer shadow-2xs">
+                                Đặt lịch ngay
+                            </button>
+                        </form>
                     @else
-                        <button type="button" disabled
-                                class="w-full bg-stone-200 text-stone-500 font-semibold py-3 px-4 rounded-xl text-sm cursor-not-allowed">
-                            Hoạt động đang tạm ngưng nhận đặt lịch
-                        </button>
+                        <div class="mt-2 p-3 rounded-xl bg-stone-100 text-stone-500 text-xs text-center font-medium">
+                            Trải nghiệm hiện đang tạm ngưng nhận đặt lịch mới.
+                        </div>
                     @endif
-
-                    <p class="text-[10px] text-center text-stone-400 mt-2">
-                        ✓ Hủy miễn phí trước 7 ngày • Nhận vé QR sau thanh toán
-                    </p>
                 </div>
             </div>
-
         </div>
 
         {{-- 5. TRẢI NGHIỆM TƯƠNG TỰ --}}
         @if($traiNghiemTuongTu->isNotEmpty())
             <section class="mt-12">
-                <h2 class="text-xl font-bold text-stone-900 mb-5 font-playfair-nv">Trải nghiệm tương tự</h2>
+                <h2 class="text-lg font-bold text-stone-900 mb-4 font-playfair-nv">Trải nghiệm tương tự</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     @foreach($traiNghiemTuongTu as $tt)
                         @php
@@ -519,30 +511,33 @@
                             $fileAnhTT = preg_replace('#^storage/#', '', $fileAnhTT);
                             $srcAnhTT  = $fileAnhTT !== '' ? \Illuminate\Support\Facades\Storage::url($fileAnhTT) : null;
                         @endphp
-                        <div class="bg-white rounded-2xl overflow-hidden border border-stone-200/70 flex flex-col justify-between">
+                        <div class="bg-white rounded-xl overflow-hidden border border-stone-200/80 flex flex-col justify-between shadow-2xs">
                             <div>
-                                <div class="khung-anh-trong h-36 border-0 border-b border-stone-200/70">
+                                <div class="khung-anh-trong relative overflow-hidden h-32 bg-stone-100 border-b border-stone-200/70">
                                     @if($srcAnhTT)
-                                        <img src="{{ $srcAnhTT }}" alt="{{ $tt->TenTN }}" onerror="this.style.display='none'">
+                                        <img src="{{ $srcAnhTT }}"
+                                             alt="{{ $tt->TenTN }}"
+                                             class="w-full h-full object-cover"
+                                             onerror="this.style.display='none'">
                                     @endif
                                     @if($tt->danhMuc)
-                                        <span class="absolute top-2.5 left-2.5 bg-white/95 text-stone-800 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
+                                        <span class="absolute top-2 left-2 bg-white/95 text-stone-800 text-[10px] font-semibold px-2 py-0.5 rounded-full">
                                             {{ $tt->danhMuc->TenDM }}
                                         </span>
                                     @endif
-                                    <span class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white/90 text-stone-500 flex items-center justify-center">
+                                    <span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 text-stone-500 flex items-center justify-center">
                                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                                         </svg>
                                     </span>
                                 </div>
-                                <div class="p-3.5">
+                                <div class="p-3">
                                     <h3 class="font-bold text-stone-900 text-xs line-clamp-1 mb-1">{{ $tt->TenTN }}</h3>
-                                    <p class="text-[11px] text-stone-500 flex items-center gap-1">
+                                    <p class="text-[11px] text-stone-500 flex items-center gap-1 line-clamp-1">
                                         <svg class="w-3 h-3 text-[#9E1B1B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                             <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>
                                         </svg>
-                                        <span>
+                                        <span class="truncate">
                                             {{ $tt->diaDiem->TenTinh ?? 'Chưa cập nhật dữ liệu' }}{{ !empty($tt->diaDiem->TenDD) ? ' • ' . $tt->diaDiem->TenDD : '' }}
                                         </span>
                                     </p>
@@ -554,13 +549,13 @@
                                     </p>
                                 </div>
                             </div>
-                            <div class="px-3.5 pb-3.5 pt-2 border-t border-stone-100 flex items-center justify-between">
-                                <div>
+                            <div class="px-3 pb-3 pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
                                     <span class="text-[10px] text-stone-400">Từ </span>
-                                    <span class="font-bold textQ-[#9E1B1B] text-xs">{{ number_format($tt->GiaNguoiLon, 0, ',', '.') }}đ</span>
+                                    <span class="font-bold text-[#9E1B1B] text-xs">{{ number_format($tt->GiaNguoiLon, 0, ',', '.') }}đ</span>
                                 </div>
                                 <a href="{{ route('trainghiem.chitiet', $tt->MaTN) }}"
-                                   class="bg-[#9E1B1B] hover:bg-[#7F1D1D] text-white text-[11px] font-semibold px-3 py-1 rounded-lg transition">
+                                   class="bg-[#9E1B1B] hover:bg-[#7F1D1D] text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition shrink-0">
                                     Đặt ngay
                                 </a>
                             </div>
@@ -569,9 +564,59 @@
                 </div>
             </section>
         @endif
-
     </div>
 </div>
+
+{{-- POPUP YÊU CẦU ĐĂNG NHẬP (KHI CHƯA ĐĂNG NHẬP MÀ BẤM ĐẶT LỊCH) --}}
+@guest
+<div id="modal-yeu-cau-dang-nhap"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-[1px] px-4"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="tieu-de-modal-dang-nhap">
+    <div class="relative w-full max-w-[380px] rounded-2xl bg-white p-6 pt-7 text-center shadow-xl border border-stone-200/80">
+        {{-- Nút đóng X --}}
+        <button type="button"
+                id="btn-dong-modal-dang-nhap"
+                aria-label="Đóng"
+                class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+        </button>
+
+        {{-- Icon tròn nền hồng nhạt + icon người & ổ khóa đỏ đô --}}
+        <div class="mx-auto mb-3.5 w-14 h-14 rounded-full bg-[#FDECEC] flex items-center justify-center">
+            <svg class="w-7 h-7 text-[#9E1B1B]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-7 8a7 7 0 0 1 11.1-5.66 4.5 4.5 0 0 1 6.9 3.66V20H5z"/>
+            </svg>
+        </div>
+
+        <h3 id="tieu-de-modal-dang-nhap" class="text-lg font-bold text-stone-900 mb-1.5">
+            Yêu cầu đăng nhập
+        </h3>
+
+        <p class="text-xs text-stone-500 leading-relaxed mb-5 px-2">
+            Bạn cần đăng nhập tài khoản Nét Việt để đặt lịch trải nghiệm này.
+        </p>
+
+        <div class="space-y-2.5">
+            <a href="{{ route('login', ['redirect' => url()->full()]) }}"
+                data-base-href="{{ route('login') }}"
+                id="link-dang-nhap-ngay"
+                class="block w-full rounded-xl bg-[#9E1B1B] hover:bg-[#7F1D1D] text-white text-xs font-semibold py-3 px-4 transition">
+                    Đăng nhập ngay
+            </a>
+
+            <a href="{{ \Illuminate\Support\Facades\Route::has('register') ? route('register', ['redirect' => url()->full()]) : url('/dang-ky') }}"
+            id="link-dang-ky-tai-khoan"
+            class="block w-full rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-xs font-medium py-2.5 px-4 transition">
+                Chưa có tài khoản? Đăng ký
+            </a>
+        </div>
+    </div>
+</div>
+@endguest
 
 <script src="{{ asset('js/chi-tiet-trai-nghiem.js') }}"></script>
 @endsection
