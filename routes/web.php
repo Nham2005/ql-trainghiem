@@ -23,6 +23,7 @@ use App\Http\Middleware\EnsureUserRole;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\NhanVien\DanhGiaController;
 use App\Http\Controllers\NhanVien\CheckInController;
+use App\Http\Controllers\NhanVien\HoanTienController;
 
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -189,4 +190,9 @@ Route::prefix('noi-bo/nhan-vien')
         Route::get('check-in', [CheckInController::class, 'index'])->name('checkin.index');
         Route::post('check-in/{id}', [CheckInController::class, 'xacNhan'])->name('checkin.xac-nhan');
         Route::patch('check-in/{id}/hoan-tac', [CheckInController::class, 'hoanTac'])->name('checkin.hoan-tac');
+
+        // 3. Đối soát hoàn tiền
+        Route::get('hoan-tien', [HoanTienController::class, 'index'])->name('hoan-tien.index');
+        Route::get('hoan-tien/{id}', [HoanTienController::class, 'show'])->name('hoan-tien.show');
+        Route::post('hoan-tien/{id}', [HoanTienController::class, 'xacNhan'])->name('hoan-tien.xac-nhan');
     });

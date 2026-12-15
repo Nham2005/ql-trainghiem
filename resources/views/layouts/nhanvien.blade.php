@@ -38,8 +38,8 @@
                 ],
                 [
                     'nhan' => 'Đối soát hoàn tiền',
-                    'route' => 'nhanvien.hoantien.index',
-                    'active' => 'nhanvien.hoantien.*',
+                    'route' => 'nhanvien.hoan-tien.index',
+                    'active' => 'nhanvien.hoan-tien.*',
                     'svg' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v10m-2.5-7.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 2-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2"/>',
                 ],
             ],
