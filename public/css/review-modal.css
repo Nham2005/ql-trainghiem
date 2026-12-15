@@ -1,0 +1,252 @@
+.nv-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(17, 24, 39, 0.58);
+    backdrop-filter: blur(2px);
+}
+
+.nv-modal-backdrop.is-open {
+    display: flex;
+}
+
+.nv-review-modal {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    animation: nvModalFadeIn 0.16s ease-out;
+}
+
+@keyframes nvModalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.nv-review-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.nv-review-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.nv-review-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nv-review-close:hover {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.nv-review-body {
+    padding: 18px 24px 22px;
+}
+
+.nv-review-activity-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #faf6ef;
+    border: 1px solid #f3e8d2;
+}
+
+.nv-review-thumb {
+    width: 52px;
+    height: 44px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #e5e7eb;
+    flex-shrink: 0;
+}
+
+.nv-review-thumb-fallback {
+    width: 52px;
+    height: 44px;
+    border-radius: 8px;
+    background: #e5e7eb;
+    color: #9ca3af;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.nv-review-activity-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.35;
+}
+
+.nv-review-activity-meta {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: #6b7280;
+}
+
+.nv-rating-box {
+    text-align: center;
+    margin: 18px 0 16px;
+}
+
+.nv-rating-prompt {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 8px;
+}
+
+.nv-stars-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.nv-star-btn {
+    border: none;
+    background: transparent;
+    padding: 2px;
+    cursor: pointer;
+    font-size: 28px;
+    line-height: 1;
+    color: #d1d5db;
+    transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.nv-star-btn:hover {
+    transform: scale(1.08);
+}
+
+.nv-star-btn.is-active {
+    color: #f59e0b;
+}
+
+.nv-rating-label {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #d97706;
+    min-height: 18px;
+}
+
+.nv-field-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+}
+
+.nv-review-textarea {
+    width: 100%;
+    min-height: 92px;
+    padding: 11px 13px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #111827;
+    resize: vertical;
+}
+
+.nv-review-textarea:focus {
+    outline: none;
+    border-color: #b91c1c;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.08);
+}
+
+.nv-review-counter {
+    text-align: right;
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 4px;
+}
+
+.nv-review-note {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.nv-review-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.nv-btn-secondary {
+    padding: 9px 16px;
+    border-radius: 9px;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    color: #374151;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nv-btn-secondary:hover {
+    background: #f9fafb;
+}
+
+.nv-btn-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 9px;
+    border: none;
+    background: #b91c1c;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nv-btn-submit:hover {
+    background: #991b1b;
+}

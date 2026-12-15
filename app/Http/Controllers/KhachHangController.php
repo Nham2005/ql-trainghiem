@@ -6,13 +6,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
+use App\Models\DanhGia;
 use App\Models\DonDatLich;
 use App\Models\LichTraiNghiem;
 use App\Models\GDHoanTien;
 use App\Models\TinNhan;
 use App\Models\NhanVien;
-use App\Models\DanhGia;
 
 class KhachHangController extends Controller
 {
@@ -33,64 +34,108 @@ class KhachHangController extends Controller
         return max(0, $lich->SoChoToiDa - $daDat);
     }
 
-    // ================= 1. HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU (K09) =================
-    public function hoSo()
-    {
-        $kh = $this->getKhachHang();
+    // ================= HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU =================
+   public function hoSo()
+{
+    $kh = Auth::guard('web')->user();
 
-        // Thống kê nhanh hiển thị ở 3 thẻ dưới cùng trang Hồ sơ (giống K09)
-        $tongDon = DonDatLich::where('MaKH', $kh->MaKH)->count();
-        $daThamGia = DonDatLich::where('MaKH', $kh->MaKH)->where('TrangThai', 'Đã tham gia')->count();
-        $tongDanhGia = DanhGia::where('MaKH', $kh->MaKH)->count();
+    $soLuotDatLich = DonDatLich::where('MaKH', $kh->MaKH)->count();
+    $soDaThamGia = DonDatLich::where('MaKH', $kh->MaKH)
+        ->whereIn('TrangThai', ['Đã tham gia', 'Đã check-in'])
+        ->count();
+    $soDanhGiaDaViet = DanhGia::where('MaKH', $kh->MaKH)->count();
 
-        return view('client.account.profile', compact('kh', 'tongDon', 'daThamGia', 'tongDanhGia'));
-    }
+    return view('client.account.profile', [
+        'nguoiDung'       => $kh,
+        'khachHang'       => $kh,
+        'soLuotDatLich'   => $soLuotDatLich,
+        'soDaThamGia'     => $soDaThamGia,
+        'soDanhGiaDaViet' => $soDanhGiaDaViet,
+    ]);
+}
 
     public function capNhatHoSo(Request $request)
     {
-        $kh = $this->getKhachHang();
+        $kh = Auth::guard('web')->user();
 
         $request->validate([
-            'HoTen' => 'required|string|max:50',
-            'SDT'   => ['required', 'regex:/^0[0-9]{9}$/'],
+            'HoTen'      => 'required|string|max:150',
+            'SDT'        => 'required|string|max:20',
+            'AnhDaiDien' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'HoTen.required' => 'Vui lòng nhập họ và tên.',
             'SDT.required'   => 'Vui lòng nhập số điện thoại.',
-            'SDT.regex'      => 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng số 0.',
+            'AnhDaiDien.image' => 'File tải lên phải là hình ảnh.',
+            'AnhDaiDien.max'   => 'Ảnh đại diện tối đa 2MB.',
         ]);
 
-        $kh->HoTen = $request->HoTen;
-        $kh->SDT   = $request->SDT;
-        $kh->save();
+        $kh->HoTen = trim($request->HoTen);
+        $kh->SDT = trim($request->SDT);
 
-        return back()->with('thanh_cong', 'Cập nhật thông tin hồ sơ thành công!');
-    }
+        if ($request->hasFile('AnhDaiDien')) {
+            if (!empty($kh->AnhDaiDien)) {
+                $oldPath = ltrim(str_replace(['public/', 'storage/'], '', $kh->AnhDaiDien), '/');
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
 
-    public function doiMatKhau(Request $request)
-    {
-        $kh = $this->getKhachHang();
-
-        $request->validate([
-            'MatKhauCu'      => 'required',
-            'MatKhauMoi'     => ['required', 'min:8', 'max:50', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
-            'NhapLaiMatKhau' => 'required|same:MatKhauMoi',
-        ], [
-            'MatKhauCu.required'      => 'Vui lòng nhập mật khẩu hiện tại.',
-            'MatKhauMoi.required'     => 'Vui lòng nhập mật khẩu mới.',
-            'MatKhauMoi.min'          => 'Mật khẩu mới phải từ 8 ký tự trở lên, gồm cả chữ và số.',
-            'MatKhauMoi.regex'        => 'Mật khẩu mới phải bao gồm cả chữ và số.',
-            'NhapLaiMatKhau.same'     => 'Mật khẩu nhập lại không khớp.',
-        ]);
-
-        // Kiểm tra mật khẩu cũ bằng Hash::check
-        if (!Hash::check($request->MatKhauCu, $kh->MatKhau)) {
-            return back()->withErrors(['MatKhauCu' => 'Mật khẩu hiện tại không chính xác!']);
+            $path = $request->file('AnhDaiDien')->store('avatars', 'public');
+            $kh->AnhDaiDien = $path;
         }
 
-        $kh->MatKhau = Hash::make($request->MatKhauMoi);
         $kh->save();
 
-        return back()->with('thanh_cong', 'Đổi mật khẩu thành công!');
+        return back()->with('thanh_cong', 'Đã lưu thay đổi hồ sơ cá nhân.');
+    }
+
+   public function doiMatKhau(Request $request)
+    {
+        $kh = Auth::guard('web')->user();
+
+        $request->validate([
+            'MatKhauHienTai' => 'required|string',
+            'MatKhauMoi'     => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/', 'confirmed'],
+        ], [
+            'MatKhauHienTai.required' => 'Vui lòng nhập mật khẩu hiện tại.',
+            'MatKhauMoi.required'     => 'Vui lòng nhập mật khẩu mới.',
+            'MatKhauMoi.min'          => 'Mật khẩu tối thiểu 8 ký tự.',
+            'MatKhauMoi.regex'        => 'Mật khẩu phải gồm cả chữ và số.',
+            'MatKhauMoi.confirmed'    => 'Nhập lại mật khẩu mới không khớp.',
+        ]);
+
+        // Hỗ trợ cả cột MatKhau hoặc password tùy model KhachHang
+        $matKhauHienTaiDb = $kh->MatKhau ?? $kh->password ?? '';
+        if (!Hash::check($request->MatKhauHienTai, $matKhauHienTaiDb)) {
+            return back()->withInput()->with('loi', 'Mật khẩu hiện tại không chính xác.');
+        }
+
+        // Chặn mật khẩu mới trùng với mật khẩu hiện tại
+        if (Hash::check($request->MatKhauMoi, $matKhauHienTaiDb)) {
+            return back()->withInput()->with('loi', 'Mật khẩu mới không được trùng với mật khẩu hiện tại.');
+        }
+
+        $matKhauHash = Hash::make($request->MatKhauMoi);
+        if (array_key_exists('MatKhau', $kh->getAttributes())) {
+            $kh->MatKhau = $matKhauHash;
+        } else {
+            $kh->password = $matKhauHash;
+        }
+        $kh->save();
+
+        return back()->with('thanh_cong', 'Đã cập nhật mật khẩu thành công.');
+    }
+
+    public function danhSachDanhGia()
+    {
+        $kh = Auth::guard('web')->user();
+
+        $danhSachDanhGia = DanhGia::with('hoatDong')
+            ->where('MaKH', $kh->MaKH)
+            ->orderByDesc('TGDanhGia')
+            ->get();
+
+        return view('client.account.reviews', compact('danhSachDanhGia'));
     }
 
     // ================= 2. QUẢN LÝ "ĐƠN ĐẶT LỊCH CỦA TÔI" =================
@@ -210,30 +255,25 @@ class KhachHangController extends Controller
             'LyDoHuy.required' => 'Vui lòng chọn lý do hủy lịch.',
         ]);
 
-        // Kiểm tra điều kiện thời gian: cho phép hủy trước ngày diễn ra (ví dụ trước 7 ngày được hoàn 100%, dưới 7 ngày vẫn cho hủy hoặc cảnh báo tùy quy định)
+        // 1. Kiểm tra trước ngày diễn ra ít nhất 2 ngày (48 giờ)
         $ngayDienRa = Carbon::parse($don->lich->NgayDienRa);
-        if ($ngayDienRa->isPast()) {
-            return back()->with('loi', 'Không thể hủy trải nghiệm đã diễn ra!');
+        if (Carbon::now()->diffInDays($ngayDienRa, false) < 2) {
+            return back()->with('loi', 'Không thể hủy lịch khi còn dưới 2 ngày trước ngày diễn ra hoạt động!');
+        }
+
+        // 2. Kiểm tra điều kiện 24 tiếng kể từ thời điểm đặt lịch (ThoiGianDat)
+        $qua24Gio = Carbon::parse($don->ThoiGianDat)->diffInHours(now()) >= 24;
+        if ($qua24Gio) {
+            return back()->with('loi', 'Đã quá 24 giờ kể từ lúc đặt lịch nên không được phép hủy/hoàn tiền!');
         }
 
         $lyDoDayDu = $request->LyDoHuy . ($request->MoTaThem ? ' - ' . $request->MoTaThem : '');
         $don->LyDoHuy = $lyDoDayDu;
 
-        // Nếu đơn ĐÃ THANH TOÁN -> chuyển sang 'Chờ hoàn tiền' và tạo bản ghi ở gd_hoan_tien
+        // Nếu đơn ĐÃ THANH TOÁN (và trong vòng 24h) -> chuyển sang 'Chờ hoàn tiền' (chỉ cập nhật bảng don_dat_lich)
         if ($don->ThoiGianTT !== null || in_array($don->TrangThai, ['Đã thanh toán', 'Sắp diễn ra'])) {
             $don->TrangThai = 'Chờ hoàn tiền';
             $don->save();
-
-            // Tạo giao dịch hoàn tiền (tránh tạo trùng nếu đã có)
-            GDHoanTien::firstOrCreate(
-                ['MaDon' => $don->MaDon],
-                [
-                    'MaNV'       => NhanVien::first()?->MaNV,
-                    'SoTienHoan' => $don->TongTien,
-                    'MaGDHoan'   => 'HT-' . date('Ymd') . '-' . strtoupper(Str::random(5)),
-                    'TGHoanTien' => null, // Nhân viên sẽ cập nhật thời gian hoàn thực tế khi chuyển khoản xong
-                ]
-            );
 
             return back()->with('thanh_cong', 'Đã hủy lịch thành công! Đơn chuyển sang trạng thái Chờ hoàn tiền (' . number_format($don->TongTien, 0, ',', '.') . 'đ).');
         }
@@ -244,7 +284,6 @@ class KhachHangController extends Controller
 
         return back()->with('thanh_cong', 'Đã hủy đơn đặt lịch thành công!');
     }
-
     // ================= 4 & 5. HỘP THƯ HỖ TRỢ & LỊCH SỬ PHẢN HỒI (K17) =================
     public function hoTro()
     {

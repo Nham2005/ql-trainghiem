@@ -2,7 +2,24 @@
 
 @section('title', 'Lịch đã đặt - Nét Việt')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/review-modal.css') }}">
+@endpush
+
 @section('content')
+@php
+    $currentTab = $trangThai ?? request('trang_thai', 'tat-ca');
+    $searchQuery = $tuKhoa ?? request('q', '');
+
+    $tabs = [
+        'tat-ca'         => ['label' => 'Tất cả',             'count' => $demTatCa ?? 0],
+        'cho-thanh-toan' => ['label' => 'Chờ thanh toán',     'count' => $demChoTT ?? 0],
+        'sap-dien-ra'    => ['label' => 'Sắp diễn ra',        'count' => $demSapDienRa ?? 0],
+        'da-tham-gia'    => ['label' => 'Đã tham gia',        'count' => $demDaThamGia ?? 0],
+        'da-huy'         => ['label' => 'Đã hủy / Hoàn tiền', 'count' => $demDaHuy ?? 0],
+    ];
+@endphp
+
 <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-8">
     <div class="text-xs text-gray-400 mb-6">
         <a href="{{ route('home') }}" class="hover:text-nv-red">Trang chủ</a> /
@@ -22,60 +39,86 @@
     @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        <!-- Sidebar trái (3/12) -->
         <div class="lg:col-span-3">
             @include('client.account.sidebar')
         </div>
 
-        <!-- Danh sách đơn bên phải (9/12) -->
         <div class="lg:col-span-9">
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
-                <!-- Tiêu đề & Ô tìm kiếm -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-100">
-                    <h2 class="font-serif text-2xl font-bold text-gray-900">Lịch đã đặt</h2>
-                    <form method="GET" action="{{ route('khachhang.dondat') }}" class="relative w-full sm:w-80">
-                        <input type="hidden" name="trang_thai" value="{{ $trangThai }}">
-                        <input type="text" name="q" value="{{ $tuKhoa }}" placeholder="Tìm theo mã vé, tên trải nghiệm..."
-                               class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-nv-red">
-                        <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3 top-3"></i>
-                    </form>
+            <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-6 sm:p-8">
+                <div class="pb-5 border-b border-stone-100 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Lịch đã đặt</h1>
+
+                        <form action="{{ route('khachhang.dondat') }}" method="GET" class="w-full sm:w-80">
+                            @if(!empty($currentTab) && $currentTab !== 'tat-ca')
+                                <input type="hidden" name="trang_thai" value="{{ $currentTab }}">
+                            @endif
+
+                            <div class="relative flex items-center">
+                                <i class="fa-solid fa-magnifying-glass text-stone-400 text-xs absolute left-4 pointer-events-none"></i>
+                                <input type="text"
+                                       name="q"
+                                       value="{{ $searchQuery }}"
+                                       placeholder="Tìm theo mã vé, tên trải nghiệm..."
+                                       class="w-full bg-stone-50/70 border border-stone-200/90 rounded-full pl-10 pr-16 py-2.5 text-xs sm:text-sm text-gray-800 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:border-nv-red transition">
+
+                                @if(!empty($searchQuery))
+                                    <a href="{{ route('khachhang.dondat', $currentTab !== 'tat-ca' ? ['trang_thai' => $currentTab] : []) }}"
+                                       title="Xóa từ khóa"
+                                       class="text-[11px] font-medium text-stone-400 hover:text-nv-red absolute right-3.5">
+                                        Xóa
+                                    </a>
+                                @endif
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach($tabs as $key => $tab)
+                            @php
+                                $isActive = ($currentTab === $key);
+                                $queryParams = [];
+                                if ($key !== 'tat-ca') {
+                                    $queryParams['trang_thai'] = $key;
+                                }
+                                if (!empty($searchQuery)) {
+                                    $queryParams['q'] = $searchQuery;
+                                }
+                                $tabUrl = route('khachhang.dondat', $queryParams);
+                            @endphp
+
+                            <a href="{{ $tabUrl }}"
+                               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition {{ $isActive
+                                   ? 'bg-nv-red text-white border-nv-red shadow-sm'
+                                   : 'bg-white text-stone-600 border-stone-200/80 hover:border-stone-300 hover:text-gray-900' }}">
+                                <span>{{ $tab['label'] }}</span>
+                                <span class="{{ $isActive ? 'text-white/90' : 'text-stone-400' }}">({{ $tab['count'] }})</span>
+                            </a>
+                        @endforeach
+                    </div>
                 </div>
 
-                <!-- Các Tab lọc theo trạng thái -->
-                @php
-                    $tabs = [
-                        ['key' => 'tat-ca',         'label' => 'Tất cả',             'count' => $demTatCa],
-                        ['key' => 'cho-thanh-toan', 'label' => 'Chờ thanh toán',   'count' => $demChoTT],
-                        ['key' => 'sap-dien-ra',    'label' => 'Sắp diễn ra',      'count' => $demSapDienRa],
-                        ['key' => 'da-tham-gia',    'label' => 'Đã tham gia',      'count' => $demDaThamGia],
-                        ['key' => 'da-huy',         'label' => 'Đã hủy / Hoàn tiền', 'count' => $demDaHuy],
-                    ];
-                @endphp
-
-                <div class="flex flex-wrap gap-2 py-4 border-b border-gray-100 text-xs">
-                    @foreach($tabs as $tab)
-                        @php
-                            $params = ['trang_thai' => $tab['key']];
-                            if (!empty($tuKhoa)) {
-                                $params['q'] = $tuKhoa;
-                            }
-                        @endphp
-                        <a href="{{ route('khachhang.dondat', $params) }}"
-                           class="px-3.5 py-2 rounded-xl font-semibold transition {{ $trangThai === $tab['key'] ? 'bg-nv-red text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
-                            {{ $tab['label'] }} ({{ $tab['count'] }})
-                        </a>
-                    @endforeach
-                </div>
-
-                <!-- Danh sách từng thẻ đơn -->
                 <div class="mt-5 space-y-4">
                     @forelse($danhSachDon as $don)
                         @php
                             $lich = $don->lich;
                             $hd = $lich?->hoatDong;
                             $hdv = $lich?->huongDanVien;
+                            $trangThaiDon = trim((string) ($don->TrangThai ?? ''));
+                            $trangThaiLower = mb_strtolower($trangThaiDon);
+
                             $coTheDoiHuy = in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra']);
-                            $coTheXemVe = in_array($don->TrangThai, ['Đã thanh toán', 'Sắp diễn ra', 'Đã tham gia']);
+                            $coTheXemVe = in_array($trangThaiLower, ['đã thanh toán', 'sắp diễn ra', 'đã tham gia', 'đã check-in', 'đã checkin'], true);
+                            $coTheDanhGia = in_array($trangThaiLower, ['đã tham gia', 'đã check-in', 'đã checkin'], true);
+
+                            $conDuoi2Ngay = $lich?->NgayDienRa
+                                ? \Carbon\Carbon::now()->diffInDays(\Carbon\Carbon::parse($lich->NgayDienRa), false) < 2
+                                : true;
+                            $qua24Gio = $don->ThoiGianDat
+                                ? \Carbon\Carbon::parse($don->ThoiGianDat)->diffInHours(now()) >= 24
+                                : true;
+                            $khongDuocHuy = $conDuoi2Ngay || $qua24Gio;
+                            $duocHoanTien = !$qua24Gio && ($don->ThoiGianTT || in_array($don->TrangThai, ['Đã thanh toán', 'Sắp diễn ra']));
 
                             $thuMap = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
                             $ngayText = $lich?->NgayDienRa
@@ -114,7 +157,6 @@
 
                         <div class="border border-gray-200 rounded-2xl p-5 hover:border-gray-300 transition">
                             <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                                <!-- Ảnh thumbnail + Thông tin bên trái -->
                                 <div class="flex flex-col sm:flex-row items-start gap-4 min-w-0 flex-1">
                                     <div class="w-full sm:w-24 h-24 rounded-xl overflow-hidden bg-stone-100 border border-stone-200/80 shrink-0 flex items-center justify-center">
                                         @if($anhUrl)
@@ -185,7 +227,6 @@
                                     </div>
                                 </div>
 
-                                <!-- Giá tiền & Nút thao tác bên phải -->
                                 <div class="flex flex-row md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-gray-100 shrink-0 md:min-w-[190px]">
                                     <span class="font-bold text-lg text-nv-red">
                                         {{ number_format($don->TongTien, 0, ',', '.') }}đ
@@ -214,14 +255,24 @@
                                                 Đổi lịch
                                             </button>
 
-                                            <button type="button" onclick="moModal('modal-huy-{{ $don->MaDon }}')"
-                                                    class="border border-red-200/80 hover:border-nv-red text-nv-red px-3 py-1.5 rounded-lg text-xs font-medium transition">
-                                                Hủy lịch
-                                            </button>
+                                            @if($khongDuocHuy)
+                                                <button type="button"
+                                                        disabled
+                                                        title="{{ $conDuoi2Ngay ? 'Không thể hủy khi còn dưới 2 ngày trước ngày diễn ra' : 'Đã quá 24 giờ kể từ lúc đặt lịch' }}"
+                                                        class="border border-gray-200 bg-gray-100 text-gray-400 px-3 py-1.5 rounded-lg text-xs font-medium opacity-60 cursor-not-allowed">
+                                                    Hủy lịch
+                                                </button>
+                                            @else
+                                                <button type="button" onclick="moModal('modal-huy-{{ $don->MaDon }}')"
+                                                        class="border border-red-200/80 hover:border-nv-red text-nv-red px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                                    Hủy lịch
+                                                </button>
+                                            @endif
                                         @endif
 
-                                        @if($don->TrangThai === 'Đã tham gia')
-                                            <button type="button" onclick="moModal('modal-danhgia-{{ $don->MaDon }}')"
+                                        @if($coTheDanhGia)
+                                            <button type="button"
+                                                    onclick="moModalDanhGia('modal-danhgia-{{ $don->MaDon }}')"
                                                     class="inline-flex items-center gap-1.5 border border-amber-300 bg-amber-50/70 hover:bg-amber-100/70 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
                                                 <i class="fa-regular fa-star text-amber-600"></i>
                                                 <span>Viết đánh giá</span>
@@ -232,7 +283,6 @@
                             </div>
                         </div>
 
-                        <!-- ================= MODAL ĐỔI LỊCH (K15) ================= -->
                         @if($coTheDoiHuy)
                         <div id="modal-doi-{{ $don->MaDon }}" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
@@ -282,7 +332,6 @@
                             </div>
                         </div>
 
-                        <!-- ================= MODAL HỦY LỊCH (K14) ================= -->
                         <div id="modal-huy-{{ $don->MaDon }}" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
                                 <button type="button" onclick="dongModal('modal-huy-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
@@ -300,7 +349,7 @@
                                     <div class="flex justify-between">
                                         <span class="text-gray-500">Số tiền dự kiến hoàn:</span>
                                         <strong class="text-nv-red text-sm">
-                                            {{ ($don->ThoiGianTT || in_array($don->TrangThai, ['Đã thanh toán', 'Sắp diễn ra'])) ? number_format($don->TongTien, 0, ',', '.') . 'đ' : '0đ (Chưa thanh toán)' }}
+                                            {{ $duocHoanTien ? number_format($don->TongTien, 0, ',', '.') . 'đ' : '0đ' }}
                                         </strong>
                                     </div>
                                 </div>
@@ -336,39 +385,92 @@
                         </div>
                         @endif
 
-                        <!-- ================= MODAL ĐÁNH GIÁ TRẢI NGHIỆM ================= -->
-                        @if($don->TrangThai === 'Đã tham gia')
-                        <div id="modal-danhgia-{{ $don->MaDon }}" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-                            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
-                                <button type="button" onclick="dongModal('modal-danhgia-{{ $don->MaDon }}')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
-                                    <i class="fa-solid fa-xmark text-lg"></i>
-                                </button>
+                        @if($coTheDanhGia)
+                        <div id="modal-danhgia-{{ $don->MaDon }}"
+                             class="nv-modal-backdrop"
+                             data-review-modal
+                             onclick="dongModalNeuClickNen(event, 'modal-danhgia-{{ $don->MaDon }}')">
+                            <div class="nv-review-modal" role="dialog" aria-modal="true">
+                                <div class="nv-review-header">
+                                    <h3 class="nv-review-title">Đánh giá trải nghiệm</h3>
+                                    <button type="button"
+                                            class="nv-review-close"
+                                            aria-label="Đóng"
+                                            onclick="dongModalDanhGia('modal-danhgia-{{ $don->MaDon }}')">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
 
-                                <h3 class="font-serif text-xl font-bold text-gray-900 mb-2">Đánh giá trải nghiệm</h3>
-                                <p class="text-xs text-gray-500 mb-4">{{ $hd?->TenTN }}</p>
-
-                                <form action="{{ route('khachhang.danhgia', $don->MaDon) }}" method="POST" class="space-y-4">
+                                <form action="{{ route('khachhang.danhgia', $don->MaDon) }}" method="POST" class="nv-review-body">
                                     @csrf
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-1">Mức độ hài lòng *</label>
-                                        <select name="SoSao" required class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-amber-500 font-bold">
-                                            <option value="5">★★★★★ (5 sao - Tuyệt vời)</option>
-                                            <option value="4">★★★★☆ (4 sao - Rất hài lòng)</option>
-                                            <option value="3">★★★☆☆ (3 sao - Bình thường)</option>
-                                            <option value="2">★★☆☆☆ (2 sao - Chưa tốt)</option>
-                                            <option value="1">★☆☆☆☆ (1 sao - Không hài lòng)</option>
-                                        </select>
+
+                                    <div class="nv-review-activity-card">
+                                        @if($anhUrl)
+                                            <img src="{{ $anhUrl }}" alt="{{ $hd?->TenTN ?? 'Trải nghiệm' }}" class="nv-review-thumb">
+                                        @else
+                                            <div class="nv-review-thumb-fallback">
+                                                <i class="fa-regular fa-image"></i>
+                                            </div>
+                                        @endif
+
+                                        <div>
+                                            <div class="nv-review-activity-title">{{ $hd?->TenTN ?? 'Hoạt động trải nghiệm' }}</div>
+                                            <div class="nv-review-activity-meta">
+                                                @if($lich?->NgayDienRa)
+                                                    Tham gia ngày {{ $lich->NgayDienRa->format('d/m/Y') }}
+                                                @endif
+                                                @if($hdv?->TenHDV)
+                                                    {{ $lich?->NgayDienRa ? ' · ' : '' }}HDV {{ $hdv->TenHDV }}
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="nv-rating-box">
+                                        <div class="nv-rating-prompt">Bạn cảm thấy trải nghiệm thế nào?</div>
+                                        <input type="hidden" name="SoSao" value="5" data-star-input>
+
+                                        <div class="nv-stars-group" data-stars-group>
+                                            @for($s = 1; $s <= 5; $s++)
+                                                <button type="button"
+                                                        class="nv-star-btn {{ $s <= 5 ? 'is-active' : '' }}"
+                                                        data-star-value="{{ $s }}"
+                                                        aria-label="{{ $s }} sao"
+                                                        onclick="chonSoSao(this, {{ $s }})">
+                                                    <i class="fa-solid fa-star"></i>
+                                                </button>
+                                            @endfor
+                                        </div>
+
+                                        <div class="nv-rating-label" data-rating-label>Tuyệt vời</div>
                                     </div>
 
                                     <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nhận xét của bạn *</label>
-                                        <textarea name="NoiDung" rows="3" required placeholder="Chia sẻ cảm nhận của bạn về nghệ nhân, hướng dẫn viên và hoạt động..."
-                                                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-nv-red"></textarea>
+                                        <label class="nv-field-label">Nội dung đánh giá</label>
+                                        <textarea name="NoiDung"
+                                                  maxlength="1000"
+                                                  required
+                                                  placeholder="Chia sẻ cảm nhận của bạn về nghệ nhân, hướng dẫn viên và hoạt động..."
+                                                  class="nv-review-textarea"
+                                                  oninput="capNhatBoDemDanhGia(this)"></textarea>
+                                        <div class="nv-review-counter" data-char-counter>0/1000</div>
                                     </div>
 
-                                    <div class="flex justify-end space-x-2">
-                                        <button type="button" onclick="dongModal('modal-danhgia-{{ $don->MaDon }}')" class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-semibold">Đóng</button>
-                                        <button type="submit" class="px-5 py-2 bg-nv-red text-white rounded-xl text-xs font-semibold">Gửi đánh giá</button>
+                                    <div class="nv-review-note">
+                                        <i class="fa-solid fa-circle-info"></i>
+                                        <span>Đánh giá sẽ hiển thị công khai sau khi được Nét Việt kiểm duyệt</span>
+                                    </div>
+
+                                    <div class="nv-review-footer">
+                                        <button type="button"
+                                                class="nv-btn-secondary"
+                                                onclick="dongModalDanhGia('modal-danhgia-{{ $don->MaDon }}')">
+                                            Để sau
+                                        </button>
+                                        <button type="submit" class="nv-btn-submit">
+                                            <i class="fa-solid fa-paper-plane"></i>
+                                            <span>Gửi đánh giá</span>
+                                        </button>
                                     </div>
                                 </form>
                             </div>
@@ -385,13 +487,8 @@
         </div>
     </div>
 </div>
-
-<script>
-    function moModal(id) {
-        document.getElementById(id).classList.remove('hidden');
-    }
-    function dongModal(id) {
-        document.getElementById(id).classList.add('hidden');
-    }
-</script>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/review-modal.js') }}"></script>
+@endpush

@@ -11,6 +11,8 @@ use App\Models\LichTraiNghiem;
 use App\Models\KhuyenMai;
 use App\Models\DonDatLich;
 use App\Models\DanhGia;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DatLichController extends Controller
 {
@@ -268,7 +270,10 @@ class DatLichController extends Controller
             'khachHang',
         ])->where('MaDon', $maDon)->firstOrFail();
 
-        return view('client.ve_thanh_cong', compact('don'));    }
+        self::capNhatVeHetHieuLuc($don);
+
+        return view('client.ve_thanh_cong', compact('don'));
+    }
 
     
     private function guiEmailVe(DonDatLich $don): void
@@ -359,4 +364,58 @@ class DatLichController extends Controller
 
         return back()->with('thanh_cong', 'Cảm ơn bạn đã gửi đánh giá cho trải nghiệm!');
     }
+
+    public static function capNhatVeHetHieuLuc(DonDatLich $don): DonDatLich
+{
+    // Nếu đã check-in hoặc đã hủy / hoàn tiền / hoàn tất thì không đổi thành hết hiệu lực
+    if ($don->TGCheckin !== null || !in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'])) {
+        return $don;
+    }
+
+    $lich = $don->lich;
+    if (!$lich || !$lich->NgayDienRa) {
+        return $don;
+    }
+
+    $ngayStr = Carbon::parse($lich->NgayDienRa)->format('Y-m-d');
+    $gioBDStr = $lich->GioBD ? substr((string) $lich->GioBD, 0, 8) : '00:00:00';
+    $tBatDau = Carbon::parse($ngayStr . ' ' . $gioBDStr);
+
+    // Tính thời điểm kết thúc dựa trên ThoiLuong của hoạt động (mặc định 120 phút nếu không có)
+    $thoiLuongPhut = 120;
+    $thoiLuongRaw = $lich->hoatDong?->ThoiLuong;
+    if ($thoiLuongRaw !== null && trim((string) $thoiLuongRaw) !== '') {
+        $chuoi = trim((string) $thoiLuongRaw);
+        if (is_numeric($chuoi)) {
+            $so = (float) $chuoi;
+            $thoiLuongPhut = $so > 0 ? ($so <= 24 ? (int) round($so * 60) : (int) round($so)) : 120;
+        } elseif (str_contains($chuoi, ':')) {
+            [$gio, $phut] = array_pad(explode(':', $chuoi), 2, 0);
+            $tong = (int) $gio * 60 + (int) $phut;
+            $thoiLuongPhut = $tong > 0 ? $tong : 120;
+        }
+    }
+
+    $tKetThuc = $tBatDau->copy()->addMinutes($thoiLuongPhut);
+
+    if (Carbon::now()->gte($tKetThuc)) {
+        try {
+            if (Schema::hasColumn('don_dat_lich', 'TrangThai')) {
+                $col = DB::selectOne("SHOW COLUMNS FROM don_dat_lich LIKE 'TrangThai'");
+                $type = (string) ($col->Type ?? '');
+                if (preg_match('/^enum\((.*)\)$/i', $type, $m) && mb_stripos($type, 'Đã hết hiệu lực') === false) {
+                    $nullSql = (($col->Null ?? 'YES') === 'NO') ? 'NOT NULL' : 'NULL';
+                    $defaultSql = ($col->Default !== null) ? 'DEFAULT ' . DB::getPdo()->quote((string) $col->Default) : '';
+                    DB::statement("ALTER TABLE don_dat_lich MODIFY COLUMN TrangThai ENUM({$m[1]}, 'Đã hết hiệu lực') {$nullSql} {$defaultSql}");
+                }
+            }
+        } catch (\Throwable $e) {
+            // Bỏ qua nếu không đủ quyền sửa enum
+        }
+
+        $don->update(['TrangThai' => 'Đã hết hiệu lực']);
+    }
+
+    return $don;
+}
 }

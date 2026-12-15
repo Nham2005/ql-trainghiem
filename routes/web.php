@@ -73,12 +73,15 @@ Route::middleware('auth:web')->group(function (): void {
     Route::get('/khach-hang', [KhachHangController::class, 'donDatLich'])->name('customer.dashboard');
     // Các chức năng quản lý của Khách hàng
     Route::prefix('khach-hang')->group(function (): void {
-        Route::get('/ho-so', [TaiKhoanController::class, 'hienThiHoSo'])->name('khachhang.hoso');
+       Route::get('/ho-so', [KhachHangController::class, 'hoSo'])->name('khachhang.hoso');
+        Route::put('/ho-so', [KhachHangController::class, 'capNhatHoSo'])->name('khachhang.hoso.capnhat');
+        Route::put('/doi-mat-khau', [KhachHangController::class, 'doiMatKhau'])->name('khachhang.matkhau.capnhat');
         Route::get('/lich-da-dat', [KhachHangController::class, 'donDatLich'])->name('khachhang.dondat');
         Route::post('/doi-lich/{maDon}', [KhachHangController::class, 'doiLich'])->name('khachhang.doilich');
         Route::post('/huy-lich/{maDon}', [KhachHangController::class, 'huyLich'])->name('khachhang.huylich');
         Route::get('/tin-nhan', [KhachHangController::class, 'hoTro'])->name('khachhang.tinnhan');
         Route::post('/tin-nhan', [KhachHangController::class, 'guiTinNhan'])->name('khachhang.tinnhan.gui');
+        Route::get('/danh-gia', [KhachHangController::class, 'danhSachDanhGia'])->name('khachhang.danhgia.index');
         Route::post('/danh-gia/{maDon}', [DatLichController::class, 'luuDanhGia'])->name('khachhang.danhgia');
     });
     // Đặt lịch trải nghiệm & Áp dụng khuyến mãi
