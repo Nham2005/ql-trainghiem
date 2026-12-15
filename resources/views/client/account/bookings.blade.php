@@ -12,12 +12,12 @@
     $searchQuery = $tuKhoa ?? request('q', '');
 
     $tabs = [
-        'tat-ca'         => ['label' => 'Tất cả',             'count' => $demTatCa ?? 0],
-        'cho-thanh-toan' => ['label' => 'Chờ thanh toán',     'count' => $demChoTT ?? 0],
-        'sap-dien-ra'    => ['label' => 'Sắp diễn ra',        'count' => $demSapDienRa ?? 0],
-        'da-tham-gia'    => ['label' => 'Đã tham gia',        'count' => $demDaThamGia ?? 0],
-        'da-huy'         => ['label' => 'Đã hủy / Hoàn tiền', 'count' => $demDaHuy ?? 0],
-    ];
+    'tat-ca'         => ['label' => 'Tất cả',             'count' => $demTatCa ?? 0],
+    'cho-thanh-toan' => ['label' => 'Chờ thanh toán',     'count' => $demChoTT ?? 0],
+    'sap-dien-ra'    => ['label' => 'Sắp diễn ra',        'count' => $demSapDienRa ?? 0],
+    'da-tham-gia'    => ['label' => 'Đã check-in',        'count' => $demDaThamGia ?? 0],
+    'da-huy'         => ['label' => 'Đã hủy / Hoàn tiền', 'count' => $demDaHuy ?? 0],
+];
 @endphp
 
 <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-8">
@@ -108,9 +108,8 @@
                             $trangThaiLower = mb_strtolower($trangThaiDon);
 
                             $coTheDoiHuy = in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra']);
-                            $coTheXemVe = in_array($trangThaiLower, ['đã thanh toán', 'sắp diễn ra', 'đã tham gia', 'đã check-in', 'đã checkin'], true);
-                            $coTheDanhGia = in_array($trangThaiLower, ['đã tham gia', 'đã check-in', 'đã checkin'], true);
-
+                            $coTheXemVe = in_array($trangThaiLower, ['đã thanh toán', 'sắp diễn ra', 'đã check-in', 'đã checkin'], true);
+$coTheDanhGia = in_array($trangThaiLower, ['đã check-in', 'đã checkin'], true);
                             $conDuoi2Ngay = $lich?->NgayDienRa
                                 ? \Carbon\Carbon::now()->diffInDays(\Carbon\Carbon::parse($lich->NgayDienRa), false) < 2
                                 : true;

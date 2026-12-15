@@ -46,7 +46,7 @@
         </a>
 
         <a href="{{ route('khachhang.dondat') }}"
-           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition {{ str_contains($currentRoute, 'dondat') ? 'bg-red-50/80 text-nv-red font-semibold' : 'text-stone-600 hover:bg-stone-50' }}">
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition {{ (str_contains($currentRoute, 'dondat') || $currentRoute === 'customer.dashboard') ? 'bg-red-50/80 text-nv-red font-semibold' : 'text-stone-600 hover:bg-stone-50' }}">
             <i class="fa-solid fa-ticket w-4 text-center"></i>
             <span>Lịch đã đặt</span>
         </a>

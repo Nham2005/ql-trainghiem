@@ -81,6 +81,25 @@
                             <p class="text-sm text-stone-600 mt-3 leading-relaxed">
                                 {{ $dg->NoiDung }}
                             </p>
+                            @if(!empty($dg->NoiDungPH))
+                                <div class="mt-3 ml-3 sm:ml-6 bg-amber-50/70 border-l-4 border-nv-red rounded-r-xl p-3.5 text-xs space-y-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-nv-red inline-flex items-center gap-1.5">
+                                            <i class="fa-solid fa-reply"></i>
+                                            Phản hồi từ Nét Việt
+                                            @if($dg->nhanVien)
+                                                <span class="font-normal text-stone-500">({{ $dg->nhanVien->HoTen ?? $dg->nhanVien->TenNV ?? 'CSKH' }})</span>
+                                            @endif
+                                        </span>
+                                        @if($dg->TGPhanHoi)
+                                            <span class="text-[11px] text-stone-400">
+                                                {{ \Carbon\Carbon::parse($dg->TGPhanHoi)->format('H:i d/m/Y') }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="text-gray-700 leading-relaxed">{{ $dg->NoiDungPH }}</p>
+                                </div>
+                            @endif
                         </div>
                     @empty
                         <div class="text-center py-12 text-sm text-stone-500">

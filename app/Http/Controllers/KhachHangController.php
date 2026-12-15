@@ -41,8 +41,8 @@ class KhachHangController extends Controller
 
     $soLuotDatLich = DonDatLich::where('MaKH', $kh->MaKH)->count();
     $soDaThamGia = DonDatLich::where('MaKH', $kh->MaKH)
-        ->whereIn('TrangThai', ['Đã tham gia', 'Đã check-in'])
-        ->count();
+    ->whereIn('TrangThai', ['Đã check-in', 'Đã checkin'])
+    ->count();
     $soDanhGiaDaViet = DanhGia::where('MaKH', $kh->MaKH)->count();
 
     return view('client.account.profile', [
@@ -145,12 +145,24 @@ class KhachHangController extends Controller
         $trangThai = $request->get('trang_thai', 'tat-ca');
         $tuKhoa = $request->get('q');
 
-        // Đếm số lượng đơn theo từng tab trạng thái
+        // 1. Phần đếm số lượng cho các tab (dùng TRIM + LOWER để không bao giờ trượt do hoa/thường hay khoảng trắng)
         $demTatCa = DonDatLich::where('MaKH', $kh->MaKH)->count();
-        $demChoTT = DonDatLich::where('MaKH', $kh->MaKH)->where('TrangThai', 'Chờ thanh toán')->count();
-        $demSapDienRa = DonDatLich::where('MaKH', $kh->MaKH)->whereIn('TrangThai', ['Đã thanh toán', 'Sắp diễn ra'])->count();
-        $demDaThamGia = DonDatLich::where('MaKH', $kh->MaKH)->where('TrangThai', 'Đã tham gia')->count();
-        $demDaHuy = DonDatLich::where('MaKH', $kh->MaKH)->whereIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền'])->count();
+
+        $demChoTT = DonDatLich::where('MaKH', $kh->MaKH)
+            ->where('TrangThai', 'Chờ thanh toán')
+            ->count();
+
+        $demSapDienRa = DonDatLich::where('MaKH', $kh->MaKH)
+            ->whereIn('TrangThai', ['Đã thanh toán', 'Sắp diễn ra'])
+            ->count();
+
+        $demDaThamGia = DonDatLich::where('MaKH', $kh->MaKH)
+            ->whereRaw("LOWER(TRIM(TrangThai)) IN ('đã check-in', 'đã checkin', 'đã tham gia')")
+            ->count();
+
+        $demDaHuy = DonDatLich::where('MaKH', $kh->MaKH)
+            ->whereIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền'])
+            ->count();
 
         // Truy vấn danh sách đơn kèm quan hệ Lịch, Hoạt động, Địa điểm, Hướng dẫn viên, Hoàn tiền
         $query = DonDatLich::with([
@@ -164,8 +176,8 @@ class KhachHangController extends Controller
             $query->where('TrangThai', 'Chờ thanh toán');
         } elseif ($trangThai === 'sap-dien-ra') {
             $query->whereIn('TrangThai', ['Đã thanh toán', 'Sắp diễn ra']);
-        } elseif ($trangThai === 'da-tham-gia') {
-            $query->where('TrangThai', 'Đã tham gia');
+        } elseif ($trangThai === 'da-tham-gia' || $trangThai === 'da-checkin') {
+            $query->whereRaw("LOWER(TRIM(TrangThai)) IN ('đã check-in', 'đã checkin', 'đã tham gia')");
         } elseif ($trangThai === 'da-huy') {
             $query->whereIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền']);
         }

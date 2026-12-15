@@ -334,15 +334,16 @@ class DatLichController extends Controller
         }
     }
 
-    // ================= 5. ĐÁNH GIÁ TRẢI NGHIỆM (SAU KHI ĐÃ THAM GIA) =================
+    // ================= 5. ĐÁNH GIÁ TRẢI NGHIỆM (SAU KHI ĐÃ CHECK-IN) =================
     public function luuDanhGia(Request $request, $maDon)
     {
         $kh = Auth::guard('web')->user();
         $don = DonDatLich::with('lich')->where('MaKH', $kh->MaKH)->where('MaDon', $maDon)->firstOrFail();
 
-        // Kiểm tra điều kiện: Đơn phải ở trạng thái 'Đã tham gia'
-        if ($don->TrangThai !== 'Đã tham gia') {
-            return back()->with('loi', 'Bạn chỉ có thể đánh giá sau khi đã tham gia trải nghiệm!');
+        // Cho phép đánh giá khi đã check-in (hoặc dữ liệu cũ là 'Đã tham gia')
+        $trangThaiLower = mb_strtolower(trim((string) $don->TrangThai));
+        if (!in_array($trangThaiLower, ['đã check-in', 'đã checkin', 'đã tham gia'], true)) {
+            return back()->with('loi', 'Bạn chỉ có thể đánh giá sau khi đã check-in trải nghiệm!');
         }
 
         $request->validate([
@@ -353,18 +354,23 @@ class DatLichController extends Controller
             'NoiDung.required' => 'Vui lòng nhập nhận xét của bạn.',
         ]);
 
+        $maTN = $don->lich?->MaTN;
+        if (!$maTN) {
+            return back()->with('loi', 'Không tìm thấy thông tin hoạt động trải nghiệm.');
+        }
+
         DanhGia::create([
             'MaKH'      => $kh->MaKH,
-            'MaTN'      => $don->lich->MaTN,
-            'SoSao'     => $request->SoSao,
-            'NoiDung'   => $request->NoiDung,
+            'MaTN'      => $maTN,
+            'MaNV'      => null,
+            'SoSao'     => (int) $request->SoSao,
+            'NoiDung'   => trim($request->NoiDung),
             'TGDanhGia' => now(),
-            'TrangThai' => 'Hiển thị',
+            'TrangThai' => 'Chờ duyệt',
         ]);
 
-        return back()->with('thanh_cong', 'Cảm ơn bạn đã gửi đánh giá cho trải nghiệm!');
+        return back()->with('thanh_cong', 'Cảm ơn bạn đã gửi đánh giá! Đánh giá sẽ hiển thị sau khi được Nét Việt kiểm duyệt.');
     }
-
     public static function capNhatVeHetHieuLuc(DonDatLich $don): DonDatLich
 {
     // Nếu đã check-in hoặc đã hủy / hoàn tiền / hoàn tất thì không đổi thành hết hiệu lực

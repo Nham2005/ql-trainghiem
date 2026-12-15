@@ -52,7 +52,7 @@ class TraiNghiemController extends Controller
         $danhSachDanhGia = DanhGia::with($quanHeDanhGia)
             ->where('MaTN', $id)
             ->where('TrangThai', 'Hiển thị')
-            ->orderBy('TGDanhGia', 'desc')
+            ->orderByDesc('TGDanhGia')
             ->get();
 
         // 6. Tính điểm trung bình và thống kê từng mức sao

@@ -204,14 +204,14 @@
                 </div>
 
                 <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 flex items-center gap-4">
-                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <i class="fa-regular fa-circle-check text-base"></i>
-                    </div>
-                    <div>
-                        <div class="text-xl font-bold text-gray-900">{{ $soDaThamGia ?? 0 }}</div>
-                        <div class="text-xs text-stone-500">Đã tham gia</div>
-                    </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="fa-regular fa-circle-check text-base"></i>
                 </div>
+                <div>
+                    <div class="text-xl font-bold text-gray-900">{{ $soDaThamGia ?? 0 }}</div>
+                    <div class="text-xs text-stone-500">Đã check-in</div>
+                </div>
+            </div>
 
                 <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 flex items-center gap-4">
                     <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
