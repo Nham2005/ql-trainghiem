@@ -31,9 +31,9 @@
                     'svg' => '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3z"/>',
                 ],
                 [
-                    'nhan' => 'Hỗ trợ khách hàng',
-                    'route' => 'nhanvien.tinnhan.index',
-                    'active' => 'nhanvien.tinnhan.*',
+                    'nhan'   => 'Hỗ trợ khách hàng',
+                    'route'  => 'nhanvien.ho-tro.index',
+                    'active' => 'nhanvien.ho-tro.*',
                     'svg' => '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20.5l1.5-5.4A8.5 8.5 0 1 1 21 11.5z"/>',
                 ],
                 [

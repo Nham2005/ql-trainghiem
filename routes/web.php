@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\NhanVien\DanhGiaController;
 use App\Http\Controllers\NhanVien\CheckInController;
 use App\Http\Controllers\NhanVien\HoanTienController;
+use App\Http\Controllers\NhanVien\HoTroController;
 
 // 1. TRANG CHỦ CÔNG KHAI: Ai vào xem cũng được
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -197,4 +198,10 @@ Route::prefix('noi-bo/nhan-vien')
         Route::get('hoan-tien', [HoanTienController::class, 'index'])->name('hoan-tien.index');
         Route::get('hoan-tien/{id}', [HoanTienController::class, 'show'])->name('hoan-tien.show');
         Route::post('hoan-tien/{id}', [HoanTienController::class, 'xacNhan'])->name('hoan-tien.xac-nhan');
+
+        // 4. Hỗ trợ khách hàng
+        Route::get('ho-tro', [HoTroController::class, 'index'])->name('ho-tro.index');
+        Route::get('ho-tro/{maKH}', [HoTroController::class, 'show'])->name('ho-tro.show');
+        Route::post('ho-tro/{maKH}', [HoTroController::class, 'guiTinNhan'])->name('ho-tro.gui');
+        Route::get('ho-tro/{maKH}/tin-nhan', [HoTroController::class, 'layTinNhanMoi'])->name('ho-tro.tin-nhan');
     });
