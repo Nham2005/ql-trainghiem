@@ -452,3 +452,6 @@
     padding: 20px 28px 24px;
     position: relative; z-index: 1;
 }
+
+/* Lịch đã qua */
+.da-qua-label { font-size:11.5px; color:var(--chu-phu); font-style:italic; padding:0 4px; }

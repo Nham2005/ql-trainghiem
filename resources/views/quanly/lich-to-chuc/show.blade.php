@@ -138,10 +138,17 @@
 
             {{-- Nút thao tác --}}
             <div class="ct-actions">
-                <a class="btn btn-outline" href="{{ route('quanly.lich-to-chuc.edit', $lich) }}">
+                <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.edit', $lich) }}">
                     @include('quanly.partials.icon', ['ten' => 'sua'])
                     Sửa lịch
                 </a>
+                @if (!in_array($lich->TrangThai, ['Đã hủy', 'Đã dời']))
+                    <a class="btn btn-outline" href="{{ route('quanly.lich-to-chuc.doi-lich', $lich) }}"
+                       style="border-color:var(--vang);color:#8a6400;">
+                        @include('quanly.partials.icon', ['ten' => 'chuyen'])
+                        Dời lịch
+                    </a>
+                @endif
             </div>
         </div>
     </section>

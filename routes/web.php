@@ -202,6 +202,14 @@ Route::prefix('noi-bo/quan-ly')
         // Lịch tổ chức
         Route::resource('lich-to-chuc', LichToChucController::class)
             ->parameters(['lich-to-chuc' => 'lich']);
+        Route::get('lich-to-chuc/{lich}/doi-lich', [LichToChucController::class, 'formDoiLich'])
+            ->name('lich-to-chuc.doi-lich');
+        Route::post('lich-to-chuc/{lich}/doi-lich', [LichToChucController::class, 'xuLyDoiLich'])
+            ->name('lich-to-chuc.xu-ly-doi-lich');
+
+        // Địa điểm
+        Route::resource('dia-diem', \App\Http\Controllers\QuanLy\DiaDiemController::class)
+            ->parameters(['dia-diem' => 'diaDiem']);
 
         // Hướng dẫn viên: không xóa, chỉ chuyển "Ngừng hoạt động"
         Route::resource('huong-dan-vien', HuongDanVienController::class)

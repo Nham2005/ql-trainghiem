@@ -10,7 +10,7 @@ class LichTraiNghiem extends Model
     protected $primaryKey = 'MaLich';
     public $timestamps = false;
 
-    protected $fillable = ['NgayDienRa', 'GioBD', 'SoChoToiDa', 'TrangThai', 'MaTN', 'MaHDV', 'MaNV'];
+    protected $fillable = ['NgayDienRa', 'GioBD', 'SoChoToiDa', 'TrangThai', 'MaTN', 'MaHDV', 'MaNV', 'LyDoDoi', 'MaLichMoi'];
 
     protected $casts = [
         'NgayDienRa' => 'date',

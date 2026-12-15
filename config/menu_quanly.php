@@ -41,6 +41,7 @@ return [
                 ['nhan' => 'Hoạt động trải nghiệm', 'route' => 'quanly.hoat-dong.index',            'nhom' => 'quanly.hoat-dong.*'],
             ]],
             ['nhan' => 'Lịch tổ chức',   'icon' => 'lich',       'route' => 'quanly.lich-to-chuc.index',   'nhom' => 'quanly.lich-to-chuc.*'],
+            ['nhan' => 'Địa điểm',       'icon' => 'dia-diem',   'route' => 'quanly.dia-diem.index',       'nhom' => 'quanly.dia-diem.*'],
             ['nhan' => 'Khuyến mãi',     'icon' => 'khuyen-mai', 'route' => 'quanly.khuyen-mai.index',     'nhom' => 'quanly.khuyen-mai.*'],
             ['nhan' => 'Tin tức', 'icon' => 'tin-tuc', 'con' => [
                 ['nhan' => 'Danh mục tin', 'route' => 'quanly.danh-muc-tin-tuc.index', 'nhom' => 'quanly.danh-muc-tin-tuc.*'],

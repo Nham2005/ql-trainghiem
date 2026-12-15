@@ -13,10 +13,15 @@
             </div>
             <h1>Lịch tổ chức</h1>
         </div>
-        <a href="{{ route('quanly.lich-to-chuc.create') }}" class="btn btn-primary">
-            @include('quanly.partials.icon', ['ten' => 'them'])
-            Thêm lịch
-        </a>
+        <div style="display:flex;gap:10px;">
+            <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.index') }}">
+                @include('quanly.partials.icon', ['ten' => 'lich']) Dạng lịch
+            </a>
+            <a href="{{ route('quanly.lich-to-chuc.create') }}" class="btn btn-primary">
+                @include('quanly.partials.icon', ['ten' => 'them'])
+                Thêm lịch
+            </a>
+        </div>
     </div>
 
     {{-- Thông báo --}}
@@ -152,13 +157,8 @@
                             <td>{{ $lich->NgayDienRa?->format('d/m/Y') }}</td>
                             <td>{{ substr((string) $lich->GioBD, 0, 5) }}</td>
                             <td>{{ $lich->huongDanVien?->TenHDV ?? '—' }}</td>
-                            <td>
+                            <td style="text-align:center;">
                                 {{ $daDat }} / {{ $lich->SoChoToiDa }}
-                                @if ($conLai <= 0)
-                                    <span class="tag-so do" style="margin-left:4px">Hết</span>
-                                @elseif ($conLai <= 3)
-                                    <span class="tag-so" style="margin-left:4px">Còn {{ $conLai }}</span>
-                                @endif
                             </td>
                             <td><span class="pill {{ $pill }}">{{ $lich->TrangThai }}</span></td>
                             <td>
@@ -168,22 +168,26 @@
                                        title="Xem chi tiết">
                                         @include('quanly.partials.icon', ['ten' => 'xem'])
                                     </a>
-                                    <a class="icon-btn"
-                                       href="{{ route('quanly.lich-to-chuc.edit', $lich) }}"
-                                       title="Sửa">
-                                        @include('quanly.partials.icon', ['ten' => 'sua'])
-                                    </a>
-                                    <form method="POST"
-                                          action="{{ route('quanly.lich-to-chuc.destroy', $lich) }}"
-                                          class="form-xoa-lich"
-                                          data-ma="{{ $lich->MaLich }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="icon-btn do" type="button"
-                                                onclick="moModalXoa(this)" title="Xóa">
-                                            @include('quanly.partials.icon', ['ten' => 'xoa'])
-                                        </button>
-                                    </form>
+                                    @if (!($lich->NgayDienRa->isPast() && !$lich->NgayDienRa->isToday()))
+                                        <a class="icon-btn"
+                                           href="{{ route('quanly.lich-to-chuc.edit', $lich) }}"
+                                           title="Sửa">
+                                            @include('quanly.partials.icon', ['ten' => 'sua'])
+                                        </a>
+                                        <form method="POST"
+                                              action="{{ route('quanly.lich-to-chuc.destroy', $lich) }}"
+                                              class="form-xoa-lich"
+                                              data-ma="{{ $lich->MaLich }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="icon-btn do" type="button"
+                                                    onclick="moModalXoa(this)" title="Xóa">
+                                                @include('quanly.partials.icon', ['ten' => 'xoa'])
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="da-qua-label">Đã qua</span>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
