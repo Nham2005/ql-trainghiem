@@ -62,8 +62,13 @@
     .ci-trang-btn.is-disabled { opacity: .45; pointer-events: none; background: #f8f3ef; }
 
     /* Khung camera trong popup QR */
-    .qr-khung-cam { margin: 14px 0; border-radius: 12px; overflow: hidden; background: #f8f3ef; border: 1.5px dashed #d8c8bc; min-height: 240px; display: flex; align-items: center; justify-content: center; }
-    #qr-reader { width: 100%; }
+    .qr-khung-cam { position: relative; margin: 14px 0; border-radius: 12px; overflow: hidden; background: #1c1715; border: 1.5px solid #d8c8bc; min-height: 240px; display: flex; align-items: center; justify-content: center; }
+    #qr-reader { position: relative; width: 100%; }
+    #qr-video { width: 100%; height: auto; max-height: 320px; display: block; object-fit: contain; border-radius: 10px; }
+    .qr-khung-nham { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+    .qr-khung-nham-o { width: 210px; height: 210px; border: 2px dashed rgba(244, 197, 66, 0.72); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.18); }
+    .qr-trang-thai { font-size: 12.5px; color: #6e5d56; margin: -4px 0 10px; min-height: 18px; }
+    .qr-nut-phu { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 </style>
 @endpush
 
@@ -359,10 +364,24 @@
             </div>
             <p>Đưa mã QR vé của khách hàng vào khung camera bên dưới.</p>
             <div class="qr-khung-cam">
-                <div id="qr-reader"></div>
+                <div id="qr-reader">
+                    <video id="qr-video" autoplay playsinline muted></video>
+                    <div class="qr-khung-nham" aria-hidden="true">
+                        <div class="qr-khung-nham-o"></div>
+                    </div>
+                </div>
             </div>
+            <div id="qr-file-tmp" style="display: none;"></div>
+            <div id="qr-trang-thai" class="qr-trang-thai"></div>
             <div id="qr-loi" style="color: #b3141b; font-size: 13px; margin-bottom: 10px; display: none;"></div>
-            <div class="hop-thoai-nut">
+            <div class="hop-thoai-nut" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <label class="btn btn-light qr-trang-thai-anh qr-nut-phu" title="Quét mã QR từ file ảnh">
+                        Chọn ảnh QR
+                        <input type="file" id="qr-file-input" accept="image/*" hidden>
+                    </label>
+                    <button type="button" class="btn btn-light" id="btn-doi-camera" style="display: none;">Đổi camera</button>
+                </div>
                 <button type="button" class="btn btn-light" id="btn-dong-qr">Đóng</button>
             </div>
         </form>
@@ -370,46 +389,422 @@
 @endsection
 
 @push('scripts')
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
     (() => {
         const dialogQr = document.getElementById('hop-quet-qr');
         const btnMoQr = document.getElementById('btn-mo-qr');
         const btnDongQr = document.getElementById('btn-dong-qr');
+        const btnDoiCamera = document.getElementById('btn-doi-camera');
+        const qrFileInput = document.getElementById('qr-file-input');
+        const qrReader = document.getElementById('qr-reader');
+        const qrTrangThai = document.getElementById('qr-trang-thai');
         const qrLoi = document.getElementById('qr-loi');
-        let html5Qr = null;
 
-        async function dungCamera() {
-            if (html5Qr && html5Qr.isScanning) {
-                try { await html5Qr.stop(); } catch (e) {}
+        const canvasQuet = document.createElement('canvas');
+        const ctxQuet = canvasQuet.getContext('2d', { willReadFrequently: true });
+
+        let luongCamera = null;
+        let rafQuet = null;
+        let dangChayCamera = false;
+        let dangQuetKhungHinh = false;
+        let html5Qr = null;
+        let danhSachCam = [];
+        let chiSoCam = 0;
+        let daQuetXong = false;
+        let boBarcodeNative = undefined; // undefined = chưa kiểm tra, null = không hỗ trợ
+
+        function datTrangThai(text) {
+            if (qrTrangThai) qrTrangThai.textContent = text || '';
+        }
+
+        function hienLoi(text) {
+            if (!qrLoi) return;
+            qrLoi.textContent = text;
+            qrLoi.style.display = 'block';
+        }
+
+        function taiScript(src) {
+            return new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.async = true;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        async function damBaoThuVienJsQr() {
+            if (typeof jsQR === 'function') return true;
+            try {
+                await taiScript('https://unpkg.com/jsqr@1.4.0/dist/jsQR.js');
+                return typeof jsQR === 'function';
+            } catch (e) {
+                return false;
             }
         }
 
-        btnMoQr?.addEventListener('click', async () => {
-            qrLoi.style.display = 'none';
-            dialogQr.showModal();
+        async function layBoBarcodeNative() {
+            if (boBarcodeNative !== undefined) return boBarcodeNative;
+            if (!('BarcodeDetector' in window)) {
+                boBarcodeNative = null;
+                return null;
+            }
+            try {
+                if (typeof BarcodeDetector.getSupportedFormats === 'function') {
+                    const formats = await BarcodeDetector.getSupportedFormats();
+                    if (!formats.includes('qr_code')) {
+                        boBarcodeNative = null;
+                        return null;
+                    }
+                }
+                boBarcodeNative = new BarcodeDetector({ formats: ['qr_code'] });
+            } catch (e) {
+                boBarcodeNative = null;
+            }
+            return boBarcodeNative;
+        }
 
-            if (typeof Html5Qrcode === 'undefined') {
-                qrLoi.textContent = 'Không tải được thư viện camera. Vui lòng nhập mã vé trực tiếp vào ô tìm kiếm.';
-                qrLoi.style.display = 'block';
-                return;
+        function khoiPhucVideoElement() {
+            let video = document.getElementById('qr-video');
+            if (!video && qrReader) {
+                qrReader.innerHTML = '<video id="qr-video" autoplay playsinline muted></video>'
+                    + '<div class="qr-khung-nham" aria-hidden="true"><div class="qr-khung-nham-o"></div></div>';
+                video = document.getElementById('qr-video');
+            }
+            return video;
+        }
+
+        function kichHoatLayNetLienTuc(stream) {
+            const track = stream?.getVideoTracks?.()[0];
+            if (!track || typeof track.getCapabilities !== 'function') return;
+            try {
+                const caps = track.getCapabilities();
+                if (caps.focusMode && caps.focusMode.includes('continuous')) {
+                    track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        async function dungCamera() {
+            dangChayCamera = false;
+            dangQuetKhungHinh = false;
+            if (rafQuet !== null) {
+                cancelAnimationFrame(rafQuet);
+                rafQuet = null;
+            }
+            if (luongCamera) {
+                luongCamera.getTracks().forEach(t => t.stop());
+                luongCamera = null;
+            }
+            const videoEl = document.getElementById('qr-video');
+            if (videoEl) {
+                if (videoEl.srcObject) {
+                    videoEl.srcObject.getTracks().forEach(t => t.stop());
+                    videoEl.srcObject = null;
+                }
+            }
+            if (html5Qr) {
+                if (html5Qr.isScanning) {
+                    try { await html5Qr.stop(); } catch (e) {}
+                }
+                try { html5Qr.clear(); } catch (e) {}
+                html5Qr = null;
+            }
+            if (btnDoiCamera) btnDoiCamera.style.display = 'none';
+            datTrangThai('');
+        }
+
+        async function xuLyMaQuetDuoc(rawText) {
+            if (daQuetXong) return;
+            const maVe = String(rawText || '').trim();
+            if (!maVe) return;
+
+            daQuetXong = true;
+            await dungCamera();
+            dialogQr.close();
+            document.getElementById('input-ma-ve').value = maVe;
+            document.getElementById('form-tra-cuu-ve').submit();
+        }
+
+        function giaiMaTrenCanvas(nguon, sx, sy, sw, sh, dichW, dichH, padPx = 0) {
+            if (!ctxQuet || typeof jsQR !== 'function') return null;
+            const totalW = dichW + padPx * 2;
+            const totalH = dichH + padPx * 2;
+            if (canvasQuet.width !== totalW || canvasQuet.height !== totalH) {
+                canvasQuet.width = totalW;
+                canvasQuet.height = totalH;
+            }
+            if (padPx > 0) {
+                ctxQuet.fillStyle = '#ffffff';
+                ctxQuet.fillRect(0, 0, totalW, totalH);
+            }
+            ctxQuet.drawImage(nguon, sx, sy, sw, sh, padPx, padPx, dichW, dichH);
+            const imageData = ctxQuet.getImageData(0, 0, totalW, totalH);
+            const code = jsQR(imageData.data, totalW, totalH, { inversionAttempts: 'attemptBoth' });
+            return code?.data || null;
+        }
+
+        async function moCameraJsQr(deviceId = null) {
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                throw new Error('NO_CAMERA_API');
             }
 
+            const videoEl = khoiPhucVideoElement();
+            const constraints = deviceId
+                ? { video: { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }
+                : { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+
             try {
-                html5Qr = new Html5Qrcode('qr-reader');
-                await html5Qr.start(
-                    { facingMode: 'environment' },
-                    { fps: 10, qrbox: { width: 220, height: 220 } },
-                    async (decodedText) => {
-                        await dungCamera();
-                        dialogQr.close();
-                        document.getElementById('input-ma-ve').value = decodedText.trim();
-                        document.getElementById('form-tra-cuu-ve').submit();
+                luongCamera = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (e) {
+                luongCamera = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
+
+            videoEl.srcObject = luongCamera;
+            await videoEl.play();
+            kichHoatLayNetLienTuc(luongCamera);
+
+            try {
+                const devs = await navigator.mediaDevices.enumerateDevices();
+                danhSachCam = devs.filter(d => d.kind === 'videoinput');
+                if (danhSachCam.length > 1 && btnDoiCamera) {
+                    const activeId = luongCamera.getVideoTracks()[0]?.getSettings?.()?.deviceId;
+                    const idx = danhSachCam.findIndex(c => c.deviceId === activeId);
+                    chiSoCam = idx >= 0 ? idx : 0;
+                    btnDoiCamera.style.display = 'inline-flex';
+                }
+            } catch (e) {}
+
+            const detector = await layBoBarcodeNative();
+            dangChayCamera = true;
+            datTrangThai('Đang quét tự động...');
+
+            let mocThoiGianTruoc = 0;
+            let luot = 0;
+
+            const vongQuet = async (now) => {
+                if (!dangChayCamera || daQuetXong) return;
+
+                if (!dangQuetKhungHinh && now - mocThoiGianTruoc >= 45 && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+                    dangQuetKhungHinh = true;
+                    mocThoiGianTruoc = now;
+                    try {
+                        if (detector) {
+                            const codes = await detector.detect(videoEl);
+                            if (codes && codes.length > 0 && codes[0].rawValue) {
+                                await xuLyMaQuetDuoc(codes[0].rawValue);
+                                return;
+                            }
+                        }
+
+                        const vw = videoEl.videoWidth;
+                        const vh = videoEl.videoHeight;
+                        let ketQua = null;
+
+                        if (luot % 2 === 0) {
+                            // Lượt chẵn: quét toàn khung hình (bắt tốt mã QR ở gần hoặc lệch tâm)
+                            const scale = Math.min(1, 640 / Math.max(vw, vh));
+                            ketQua = giaiMaTrenCanvas(
+                                videoEl,
+                                0, 0, vw, vh,
+                                Math.max(240, Math.round(vw * scale)),
+                                Math.max(180, Math.round(vh * scale))
+                            );
+                        } else {
+                            // Lượt lẻ: quét vùng giữa giữ nguyên độ nét 1:1 (bắt tốt mã QR để xa webcam)
+                            const cw = Math.round(vw * 0.62);
+                            const ch = Math.round(vh * 0.68);
+                            const cx = Math.round((vw - cw) / 2);
+                            const cy = Math.round((vh - ch) / 2);
+                            const scale = Math.min(1, 640 / Math.max(cw, ch));
+                            ketQua = giaiMaTrenCanvas(
+                                videoEl,
+                                cx, cy, cw, ch,
+                                Math.max(220, Math.round(cw * scale)),
+                                Math.max(220, Math.round(ch * scale))
+                            );
+                        }
+                        luot++;
+
+                        if (ketQua) {
+                            await xuLyMaQuetDuoc(ketQua);
+                            return;
+                        }
+                    } catch (e) {
+                    } finally {
+                        dangQuetKhungHinh = false;
                     }
-                );
+                }
+
+                if (dangChayCamera && !daQuetXong) {
+                    rafQuet = requestAnimationFrame(vongQuet);
+                }
+            };
+
+            rafQuet = requestAnimationFrame(vongQuet);
+        }
+
+        async function moBangHtml5Fallback() {
+            if (typeof Html5Qrcode === 'undefined') {
+                await taiScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
+            }
+            if (typeof Html5Qrcode === 'undefined') {
+                throw new Error('NO_SCANNER');
+            }
+
+            qrReader.innerHTML = '';
+            const cauHinhQr = {
+                experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+            };
+            if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
+                cauHinhQr.formatsToSupport = [Html5QrcodeSupportedFormats.QR_CODE];
+            }
+
+            html5Qr = new Html5Qrcode('qr-reader', cauHinhQr);
+            await html5Qr.start(
+                { facingMode: 'environment' },
+                { fps: 15 },
+                (decodedText) => xuLyMaQuetDuoc(decodedText)
+            );
+            datTrangThai('Đang quét tự động...');
+        }
+
+        function taiAnhTuFile(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('IMAGE_LOAD_ERROR'));
+                };
+                img.src = url;
+            });
+        }
+
+        async function quetQrTuAnh(file) {
+            const img = await taiAnhTuFile(file);
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+
+            const detector = await layBoBarcodeNative();
+            if (detector) {
+                try {
+                    const codes = await detector.detect(img);
+                    if (codes && codes.length > 0 && codes[0].rawValue) {
+                        return codes[0].rawValue;
+                    }
+                } catch (e) {}
+            }
+
+            const coJsQr = await damBaoThuVienJsQr();
+            if (coJsQr && w > 0 && h > 0) {
+                // 1. Quét toàn ảnh ở độ phân giải gốc (ảnh nhỏ < 180px phóng 2x sắc nét, ảnh lớn tối đa 1400px) + thêm viền trắng quiet-zone
+                const scale1 = Math.max(w, h) < 180 ? 2 : Math.min(1, 1400 / Math.max(w, h));
+                if (scale1 > 1 && ctxQuet) ctxQuet.imageSmoothingEnabled = false;
+                let kq = giaiMaTrenCanvas(img, 0, 0, w, h, Math.round(w * scale1), Math.round(h * scale1), 32);
+                if (ctxQuet) ctxQuet.imageSmoothingEnabled = true;
+                if (kq) return kq;
+
+                // 2. Thử thu vừa 800px (giúp ảnh HiDPI / Retina sắc cạnh hơn)
+                if (Math.max(w, h) > 850) {
+                    const scale2 = 800 / Math.max(w, h);
+                    kq = giaiMaTrenCanvas(img, 0, 0, w, h, Math.round(w * scale2), Math.round(h * scale2), 24);
+                    if (kq) return kq;
+                }
+
+                // 3. Nếu là ảnh chụp màn hình lớn -> cắt quét từng vùng chồng lấn ở độ nét 1:1
+                if (w > 420 || h > 420) {
+                    const vungs = [
+                        [0.35, 0, 0.65, 1],
+                        [0.2, 0.15, 0.6, 0.7],
+                        [0, 0, 0.65, 1],
+                        [0.4, 0, 0.6, 0.6],
+                        [0.4, 0.4, 0.6, 0.6],
+                        [0, 0, 0.6, 0.6],
+                        [0, 0.4, 0.6, 0.6],
+                    ];
+                    for (const [rx, ry, rw, rh] of vungs) {
+                        const sx = Math.round(w * rx);
+                        const sy = Math.round(h * ry);
+                        const sw = Math.max(100, Math.round(w * rw));
+                        const sh = Math.max(100, Math.round(h * rh));
+                        const sc = Math.min(1, 1000 / Math.max(sw, sh));
+                        kq = giaiMaTrenCanvas(img, sx, sy, sw, sh, Math.round(sw * sc), Math.round(sh * sc), 24);
+                        if (kq) return kq;
+                    }
+                }
+            }
+
+            // 4. Fallback cuối bằng Html5Qrcode.scanFile trên khung ẩn để không ngắt camera đang mở
+            try {
+                if (typeof Html5Qrcode === 'undefined') {
+                    await taiScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
+                }
+                if (typeof Html5Qrcode !== 'undefined') {
+                    const tmpScanner = new Html5Qrcode('qr-file-tmp');
+                    const text = await tmpScanner.scanFile(file, false);
+                    try { tmpScanner.clear(); } catch (e) {}
+                    if (text) return text;
+                }
+            } catch (e) {}
+
+            throw new Error('NOT_FOUND');
+        }
+
+        btnMoQr?.addEventListener('click', async () => {
+            daQuetXong = false;
+            qrLoi.style.display = 'none';
+            datTrangThai('Đang bật camera...');
+            dialogQr.showModal();
+
+            try {
+                const sanSangJsQr = await damBaoThuVienJsQr();
+                if (sanSangJsQr) {
+                    await moCameraJsQr();
+                } else {
+                    await moBangHtml5Fallback();
+                }
             } catch (err) {
-                qrLoi.textContent = 'Không thể truy cập camera thiết bị. Cậu hãy nhập hoặc dùng máy quét mã vạch vào ô tìm kiếm nhé.';
-                qrLoi.style.display = 'block';
+                datTrangThai('');
+                hienLoi('Không thể truy cập camera thiết bị. Cậu hãy chọn ảnh QR hoặc nhập mã vé vào ô tìm kiếm nhé.');
+            }
+        });
+
+        btnDoiCamera?.addEventListener('click', async () => {
+            if (danhSachCam.length < 2) return;
+            const nextIdx = (chiSoCam + 1) % danhSachCam.length;
+            const nextCam = danhSachCam[nextIdx];
+            if (!nextCam?.deviceId) return;
+
+            await dungCamera();
+            chiSoCam = nextIdx;
+            datTrangThai('Đang đổi camera...');
+            try {
+                await moCameraJsQr(nextCam.deviceId);
+            } catch (e) {
+                hienLoi('Không thể chuyển sang camera này.');
+            }
+        });
+
+        qrFileInput?.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+
+            qrLoi.style.display = 'none';
+            datTrangThai('Đang đọc mã QR từ ảnh...');
+            try {
+                const ma = await quetQrTuAnh(file);
+                await xuLyMaQuetDuoc(ma);
+            } catch (err) {
+                datTrangThai('');
+                hienLoi('Không đọc được mã QR từ ảnh này. Vui lòng chọn ảnh có chứa mã QR rõ ràng hơn.');
             }
         });
 
