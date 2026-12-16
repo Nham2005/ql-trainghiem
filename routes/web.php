@@ -271,7 +271,6 @@ Route::prefix('noi-bo/nhan-vien')
         // 2. Check-in khách hàng
         Route::get('check-in', [CheckInController::class, 'index'])->name('checkin.index');
         Route::post('check-in/{id}', [CheckInController::class, 'xacNhan'])->name('checkin.xac-nhan');
-        Route::patch('check-in/{id}/hoan-tac', [CheckInController::class, 'hoanTac'])->name('checkin.hoan-tac');
 
         // 3. Đối soát hoàn tiền
         Route::get('hoan-tien', [HoanTienController::class, 'index'])->name('hoan-tien.index');
