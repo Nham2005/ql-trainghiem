@@ -25,6 +25,10 @@
                 </div>
             @endif
 
+            @error('gmail')
+                <div class="alert error" style="margin-bottom:20px;">{{ $message }}</div>
+            @enderror
+
             <form id="form-them-lich" method="POST"
                   action="{{ $lich ? route('quanly.lich-to-chuc.update', $lich) : route('quanly.lich-to-chuc.store') }}">
                 @csrf
@@ -33,6 +37,12 @@
                 <div class="form-grid">
 
                     {{-- Hoạt động trải nghiệm --}}
+                    @if ($lich)
+                    <div class="field full">
+                        <label>Hoạt động trải nghiệm</label>
+                        <div class="input">{{ $lich->hoatDong?->TenTN }}{{ $lich->hoatDong?->diaDiem ? ' · ' . $lich->hoatDong->diaDiem->TenDD : '' }}</div>
+                    </div>
+                    @else
                     <div class="field full">
                         <label>Hoạt động trải nghiệm <span class="bat-buoc">*</span></label>
                         @php $selMaTN = old('MaTN', $lich?->MaTN) @endphp
@@ -50,7 +60,10 @@
                             <ul class="frm-select__list" role="listbox">
                                 @foreach ($hoatDongs as $hd)
                                     <li class="frm-select__item {{ $selMaTN == $hd->MaTN ? 'is-selected' : '' }}"
-                                        data-value="{{ $hd->MaTN }}" role="option">
+                                        data-value="{{ $hd->MaTN }}" 
+                                        data-ngay-bd="{{ $hd->NgayBD?->format('Y-m-d') }}"
+                                        data-ngay-kt="{{ $hd->NgayKT?->format('Y-m-d') }}"
+                                        role="option">
                                         {{ $hd->TenTN }}{{ $hd->diaDiem ? ' · ' . $hd->diaDiem->TenDD : '' }}
                                     </li>
                                 @endforeach
@@ -58,9 +71,21 @@
                             <input type="hidden" name="MaTN" value="{{ $selMaTN }}">
                         </div>
                         @error('MaTN') <span class="error">{{ $message }}</span> @enderror
+                        
+                        {{-- Thông báo thời gian hoạt động --}}
+                        <div id="hoat-dong-info" style="display:none;margin-top:8px;padding:10px 12px;background:#e8f5e9;border:1px solid #81c784;border-radius:6px;font-size:12.5px;color:#2e7d32;">
+                            <strong>⏰ Thời gian hoạt động:</strong> <span id="hoat-dong-time"></span>
+                        </div>
                     </div>
+                    @endif
 
                     {{-- Ngày diễn ra --}}
+                    @if ($lich)
+                    <div class="field">
+                        <label>Ngày diễn ra</label>
+                        <div class="input">{{ $lich->NgayDienRa?->format('d/m/Y') }}</div>
+                    </div>
+                    @else
                     <div class="field">
                         <label>Ngày diễn ra <span class="bat-buoc">*</span></label>
                         @php $selNgay = old('NgayDienRa', $lich?->NgayDienRa?->format('Y-m-d')) @endphp
@@ -78,8 +103,15 @@
                         </div>
                         @error('NgayDienRa') <span class="error">{{ $message }}</span> @enderror
                     </div>
+                    @endif
 
                     {{-- Giờ bắt đầu --}}
+                    @if ($lich)
+                    <div class="field">
+                        <label>Giờ bắt đầu</label>
+                        <div class="input">{{ substr((string) $lich->GioBD, 0, 5) }}</div>
+                    </div>
+                    @else
                     <div class="field">
                         <label>Giờ bắt đầu <span class="bat-buoc">*</span></label>
                         @php $selGio = old('GioBD', $lich ? substr((string)$lich->GioBD, 0, 5) : '') @endphp
@@ -117,6 +149,7 @@
                         </div>
                         @error('GioBD') <span class="error">{{ $message }}</span> @enderror
                     </div>
+                    @endif
 
                     {{-- Hướng dẫn viên --}}
                     <div class="field">
@@ -183,20 +216,33 @@
                     @if ($lich)
                     <div class="field">
                         <label>Trạng thái <span class="bat-buoc">*</span></label>
-                        @php $selTT = old('TrangThai', $lich->TrangThai) @endphp
-                        <div class="frm-select @error('TrangThai') is-invalid @enderror" data-required="true">
-                            <button type="button" class="frm-select__btn" aria-haspopup="listbox" aria-expanded="false">
-                                <span class="frm-select__label">{{ $selTT }}</span>
-                                @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'mui-ten'])
-                            </button>
-                            <ul class="frm-select__list" role="listbox">
-                                @foreach ($dsTrangThai as $tt)
-                                    <li class="frm-select__item {{ $selTT === $tt ? 'is-selected' : '' }}"
-                                        data-value="{{ $tt }}" role="option">{{ $tt }}</li>
-                                @endforeach
-                            </ul>
-                            <input type="hidden" name="TrangThai" value="{{ $selTT }}">
-                        </div>
+                        @if ($coDonHieuLuc || $lich->TrangThai === 'Đã dời')
+                            <div class="input">{{ $lich->TrangThai }}</div>
+                            <input type="hidden" name="TrangThai" value="{{ $lich->TrangThai }}">
+                            <small>
+                                @if ($coDonHieuLuc)
+                                    Đã có khách đặt; không thể hủy.
+                                @else
+                                    Lịch đã dời; trạng thái được giữ nguyên.
+                                @endif
+                                Trạng thái đầy chỗ được tự cập nhật theo số khách.
+                            </small>
+                        @else
+                            @php $selTT = old('TrangThai', $lich->TrangThai === 'Hết chỗ' ? 'Còn chỗ' : $lich->TrangThai) @endphp
+                            <div class="frm-select @error('TrangThai') is-invalid @enderror" data-required="true">
+                                <button type="button" class="frm-select__btn" aria-haspopup="listbox" aria-expanded="false">
+                                    <span class="frm-select__label">{{ $selTT }}</span>
+                                    @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'mui-ten'])
+                                </button>
+                                <ul class="frm-select__list" role="listbox">
+                                    @foreach (['Còn chỗ', 'Đã hủy'] as $tt)
+                                        <li class="frm-select__item {{ $selTT === $tt ? 'is-selected' : '' }}"
+                                            data-value="{{ $tt }}" role="option">{{ $tt }}</li>
+                                    @endforeach
+                                </ul>
+                                <input type="hidden" name="TrangThai" value="{{ $selTT }}">
+                            </div>
+                        @endif
                         @error('TrangThai') <span class="error">{{ $message }}</span> @enderror
                     </div>
                     @else
@@ -209,7 +255,11 @@
                         <div class="full">
                             <div class="alert info">
                                 @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'thong-tin'])
-                                <p>Không thể giảm số chỗ tối đa xuống dưới số chỗ đã được đặt. Muốn hủy ca, đổi trạng thái sang <strong style="display:inline">Đã hủy</strong>.</p>
+                                <p>Chỉ có thể đổi nhân viên, hướng dẫn viên và số chỗ. Không thể sửa hoạt động, ngày hoặc giờ.</p>
+                                <p>Không thể giảm số chỗ xuống dưới số khách đã đặt. Lịch tự chuyển sang <strong style="display:inline">Hết chỗ</strong> khi đủ sức chứa.</p>
+                                @if (!$coDonHieuLuc)
+                                    <p>Lịch chỉ được hủy khi chưa có đơn đặt chỗ còn hiệu lực.</p>
+                                @endif
                             </div>
                         </div>
                     @endif

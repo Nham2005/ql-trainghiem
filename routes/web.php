@@ -200,6 +200,9 @@ Route::prefix('noi-bo/quan-ly')
             ->parameters(['nhan-vien' => 'nhanVien']);
 
         // Lịch tổ chức
+        Route::post('lich-to-chuc/{lich}/gui-email-hdv', [LichToChucController::class, 'guiLaiEmailHDV'])
+            ->name('lich-to-chuc.gui-email-hdv');
+
         Route::resource('lich-to-chuc', LichToChucController::class)
             ->parameters(['lich-to-chuc' => 'lich']);
         Route::get('lich-to-chuc/{lich}/doi-lich', [LichToChucController::class, 'formDoiLich'])

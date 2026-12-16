@@ -210,6 +210,7 @@ class HoanTienController extends Controller
 
         // Gửi email thông báo + đính kèm ảnh biên lai cho khách hàng
         $don->load(['khachHang', 'lich.hoatDong']);
+        $don->lich?->syncAvailabilityStatus();
         $tenKhach = $don->khachHang ? $don->khachHang->HoTen : 'khách hàng';
         $emailKhach = trim((string) ($don->khachHang?->Email ?? ''));
         $ghiChuMail = '';

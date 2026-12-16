@@ -28,12 +28,14 @@ class DatLichController extends Controller
 
         $cacLich = LichTraiNghiem::with('huongDanVien')
             ->where('MaTN', $maTN)
+            ->whereIn('TrangThai', ['Còn chỗ', 'Hết chỗ'])
             ->whereDate('NgayDienRa', '>=', Carbon::today())
             ->orderBy('NgayDienRa')
             ->orderBy('GioBD')
             ->get();
 
         foreach ($cacLich as $lich) {
+            $lich->syncAvailabilityStatus();
             $lich->cho_trong = KhachHangController::tinhChoTrong($lich);
         }
 
@@ -68,6 +70,11 @@ class DatLichController extends Controller
         ]);
 
         $lich = LichTraiNghiem::findOrFail($request->MaLich);
+        $lich->syncAvailabilityStatus();
+        if (in_array($lich->TrangThai, ['Đã hủy', 'Đã dời'], true)) {
+            return back()->withInput()->with('loi', 'Ca trải nghiệm này không còn nhận đặt chỗ.');
+        }
+
         $slNguoiLon = (int) $request->SLNguoiLon;
         $slTreEm = (int) ($request->SLTreEm ?? 0);
         $tongKhach = $slNguoiLon + $slTreEm;
@@ -151,6 +158,7 @@ class DatLichController extends Controller
             'GhiChu'      => $request->GhiChu,
             'TrangThai'   => 'Chờ thanh toán',
         ]);
+        $lich->syncAvailabilityStatus();
 
         return redirect()->route('thanhtoan.show', $don->MaDon);
     }
@@ -432,6 +440,7 @@ class DatLichController extends Controller
         }
 
         $don->update(['TrangThai' => 'Đã hết hiệu lực']);
+        $lich->syncAvailabilityStatus();
     }
 
     return $don;

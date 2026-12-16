@@ -88,6 +88,7 @@
         var input  = wrap.querySelector('input[type="hidden"]');
         var popup  = wrap.querySelector('.frm-date__popup');
         var minVal = input.dataset.min || '';
+        var maxVal = input.dataset.max || '';
 
         var now     = new Date();
         var hienThi = { nam: now.getFullYear(), thang: now.getMonth() };
@@ -137,7 +138,10 @@
                 var ngay = new Date(nam, thang, d);
                 var ymd  = toYMD(ngay);
                 var cls  = 'ndp-day';
+                // Cập nhật logic kiểm tra min và max
+                maxVal = input.dataset.max || ''; // Đọc lại maxVal mỗi lần render
                 if (minVal && ymd < minVal) cls += ' disabled';
+                if (maxVal && ymd > maxVal) cls += ' disabled';
                 if (laHom(ngay, now))       cls += ' today';
                 if (daChon && laHom(ngay, daChon)) cls += ' selected';
                 html += '<div class="' + cls + '" data-ngay="' + ymd + '">' + d + '</div>';
@@ -165,6 +169,8 @@
 
         function chon(ymd) {
             if (ymd && minVal && ymd < minVal) return;
+            maxVal = input.dataset.max || ''; // Đọc lại maxVal
+            if (ymd && maxVal && ymd > maxVal) return;
             input.value = ymd;
             daChon = ymd ? parseYMD(ymd) : null;
             if (daChon) {
@@ -340,6 +346,69 @@
         });
     }
 
+
+    /* ═══════════════════════════════════════
+       HIỂN THỊ THỜI GIAN HOẠT ĐỘNG & HẠN CHẾ DATEPICKER
+    ═══════════════════════════════════════ */
+    var hoatDongSelect = document.querySelector('.frm-select[data-required="true"]'); // Dropdown hoạt động
+    var datePickerWrap = document.querySelector('.frm-date'); // Date picker ngày diễn ra
+    var dateInput = datePickerWrap ? datePickerWrap.querySelector('input[type="hidden"]') : null;
+    var infoBox = document.getElementById('hoat-dong-info');
+    var infoTime = document.getElementById('hoat-dong-time');
+
+    if (hoatDongSelect && dateInput && infoBox && infoTime) {
+        // Hàm cập nhật thông tin và hạn chế date
+        function capNhatThongTinHoatDong() {
+            var selectedItem = hoatDongSelect.querySelector('.frm-select__item.is-selected');
+            
+            if (selectedItem) {
+                var ngayBD = selectedItem.dataset.ngayBd;
+                var ngayKT = selectedItem.dataset.ngayKt;
+                
+                if (ngayBD && ngayKT) {
+                    // Hiển thị thông báo
+                    var bdDate = parseYMD(ngayBD);
+                    var ktDate = parseYMD(ngayKT);
+                    infoTime.textContent = pad(bdDate.getDate()) + '/' + pad(bdDate.getMonth() + 1) + '/' + bdDate.getFullYear() +
+                                          ' - ' + pad(ktDate.getDate()) + '/' + pad(ktDate.getMonth() + 1) + '/' + ktDate.getFullYear();
+                    infoBox.style.display = 'block';
+                    
+                    // Cập nhật min/max cho datepicker
+                    var today = toYMD(new Date());
+                    dateInput.dataset.min = ngayBD > today ? ngayBD : today; // Lấy max giữa today và ngayBD
+                    dateInput.dataset.max = ngayKT;
+                    
+                    // Reset ngày đã chọn nếu nằm ngoài khoảng
+                    if (dateInput.value) {
+                        if (dateInput.value < dateInput.dataset.min || dateInput.value > dateInput.dataset.max) {
+                            dateInput.value = '';
+                            var label = datePickerWrap.querySelector('.frm-date__label');
+                            label.textContent = 'Chọn ngày';
+                            label.classList.add('placeholder');
+                        }
+                    }
+                } else {
+                    infoBox.style.display = 'none';
+                    dateInput.dataset.min = toYMD(new Date());
+                    delete dateInput.dataset.max;
+                }
+            } else {
+                infoBox.style.display = 'none';
+                dateInput.dataset.min = toYMD(new Date());
+                delete dateInput.dataset.max;
+            }
+        }
+
+        // Gọi ngay khi load trang (nếu đã có hoạt động được chọn)
+        capNhatThongTinHoatDong();
+
+        // Lắng nghe sự kiện click trên các item
+        hoatDongSelect.querySelectorAll('.frm-select__item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                setTimeout(capNhatThongTinHoatDong, 10);
+            });
+        });
+    }
 
         // Submit thẳng lên server, Laravel validate phía server
 

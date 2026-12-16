@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\QuanLy;
 
 use App\Http\Controllers\Controller;
+use App\Mail\CapNhatPhanCongLichMail;
 use App\Mail\DoiLichMail;
 use App\Models\HDTraiNghiem;
 use App\Models\HuongDanVien;
 use App\Models\LichTraiNghiem;
 use App\Models\NhanVien;
+use App\Models\VaiTro;
+use App\Services\GoogleMailException;
+use App\Services\GoogleMailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 // Quản lý lịch tổ chức trải nghiệm (bảng lich_trai_nghiem).
@@ -37,11 +41,23 @@ class LichToChucController extends Controller
         $lichs = LichTraiNghiem::query()
             ->with(['hoatDong', 'huongDanVien', 'nhanVien'])
             ->withCount([
-                'donDatLichs as so_don' => fn ($q) => $q->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán']),
+                'donDatLichs as so_don' => fn ($q) => $q->whereNotIn(
+                    'TrangThai',
+                    ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực']
+                ),
             ])
             ->withSum([
-                'donDatLichs as da_dat' => fn ($q) => $q->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán']),
+                'donDatLichs as da_dat_nl' => fn ($q) => $q->whereNotIn(
+                    'TrangThai',
+                    ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực']
+                ),
             ], 'SLNguoiLon')
+            ->withSum([
+                'donDatLichs as da_dat_te' => fn ($q) => $q->whereNotIn(
+                    'TrangThai',
+                    ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực']
+                ),
+            ], 'SLTreEm')
             ->when($tuKhoa !== '', fn ($q) =>
                 $q->whereHas('hoatDong', fn ($q) => $q->where('TenTN', 'like', "%{$tuKhoa}%"))
             )
@@ -72,21 +88,64 @@ class LichToChucController extends Controller
             'lich'        => null,
             'hoatDongs'   => HDTraiNghiem::where('TrangThai', 'Đang mở')->orderBy('TenTN')->get(),
             'huongDanViens' => HuongDanVien::where('TrangThai', 'Đang hoạt động')->orderBy('TenHDV')->get(),
-            'nhanViens'   => NhanVien::orderBy('HoTen')->get(),
+            'nhanViens'     => NhanVien::with('vaiTro')
+                ->whereHas('vaiTro', fn ($query) => $query->where('TenVT', 'Nhân viên'))
+                ->orderBy('HoTen')
+                ->get(),
             'dsTrangThai' => self::TRANG_THAI,
+            'coDonHieuLuc' => false,
+            'soKhachDaDat' => 0,
         ]);
     }
 
     // Lưu lịch mới
-    public function store(Request $request)
+    public function store(Request $request, GoogleMailService $googleMail)
     {
+        try {
+            $googleMail->assertConfigured();
+        } catch (GoogleMailException $exception) {
+            return back()->withInput()->withErrors([
+                'gmail' => $exception->getMessage(),
+            ]);
+        }
+
         $data = $this->validated($request);
 
-        LichTraiNghiem::create($data);
+        $lich = LichTraiNghiem::create($data);
+        $lich->load(['hoatDong', 'huongDanVien', 'nhanVien']);
+
+        try {
+            $googleMail->sendScheduleEmail($lich);
+        } catch (GoogleMailException $exception) {
+            Log::error('Không thể gửi email lịch cho hướng dẫn viên.', [
+                'MaLich' => $lich->MaLich,
+                'reason' => $exception->getMessage(),
+            ]);
+
+            return redirect()
+                ->route('quanly.lich-to-chuc.show', $lich)
+                ->with('toast_loi', 'Lịch đã được lưu nhưng email chưa gửi được. Hãy kiểm tra kết nối Gmail rồi gửi lại.');
+        }
 
         return redirect()
             ->route('quanly.lich-to-chuc.index')
-            ->with('toast_ok', 'Đã thêm lịch tổ chức mới thành công.');
+            ->with('toast_ok', 'Đã thêm lịch tổ chức mới và gửi email cho hướng dẫn viên.');
+    }
+
+    public function guiLaiEmailHDV(LichTraiNghiem $lich, GoogleMailService $googleMail)
+    {
+        try {
+            $googleMail->sendScheduleEmail($lich);
+        } catch (GoogleMailException $exception) {
+            Log::error('Không thể gửi lại email lịch cho hướng dẫn viên.', [
+                'MaLich' => $lich->MaLich,
+                'reason' => $exception->getMessage(),
+            ]);
+
+            return back()->with('toast_loi', 'Chưa gửi được email. Hãy kiểm tra Gmail và thử lại.');
+        }
+
+        return back()->with('toast_ok', 'Đã gửi lại thông tin lịch đến hướng dẫn viên.');
     }
 
     // Xem chi tiết 1 ca
@@ -94,9 +153,7 @@ class LichToChucController extends Controller
     {
         $lich->load(['hoatDong.diaDiem', 'huongDanVien', 'nhanVien', 'donDatLichs.khachHang']);
 
-        $daDat = $lich->donDatLichs
-            ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
-            ->sum(fn ($d) => $d->SLNguoiLon + $d->SLTreEm);
+        $daDat = $lich->soChoDaDat();
 
         return view('quan-ly.lich-to-chuc.chi-tiet', compact('lich', 'daDat'));
     }
@@ -111,17 +168,25 @@ class LichToChucController extends Controller
                 ->with('toast_loi', "Không thể sửa lịch #{$lich->MaLich} vì đã diễn ra.");
         }
 
+        $lich->load(['hoatDong.diaDiem', 'huongDanVien', 'nhanVien']);
+        $lich->syncAvailabilityStatus();
+
         return view('quan-ly.lich-to-chuc.bieu-mau', [
             'lich'          => $lich,
             'hoatDongs'     => HDTraiNghiem::where('TrangThai', 'Đang mở')->orderBy('TenTN')->get(),
             'huongDanViens' => HuongDanVien::where('TrangThai', 'Đang hoạt động')->orderBy('TenHDV')->get(),
-            'nhanViens'     => NhanVien::orderBy('HoTen')->get(),
+            'nhanViens'     => NhanVien::with('vaiTro')
+                ->whereHas('vaiTro', fn ($query) => $query->where('TenVT', 'Nhân viên'))
+                ->orderBy('HoTen')
+                ->get(),
             'dsTrangThai'   => self::TRANG_THAI,
+            'coDonHieuLuc'  => $lich->hasActiveBookings(),
+            'soKhachDaDat'  => $lich->soChoDaDat(),
         ]);
     }
 
     // Cập nhật lịch
-    public function update(Request $request, LichTraiNghiem $lich)
+    public function update(Request $request, LichTraiNghiem $lich, GoogleMailService $googleMail)
     {
         // Không cho update lịch đã qua
         if ($lich->NgayDienRa->isPast() && !$lich->NgayDienRa->isToday()) {
@@ -130,12 +195,173 @@ class LichToChucController extends Controller
                 ->with('toast_loi', "Không thể cập nhật lịch #{$lich->MaLich} vì đã diễn ra.");
         }
 
+        $lich->load(['huongDanVien', 'nhanVien']);
+        $huongDanVienCu = $lich->huongDanVien;
+        $nhanVienCu = $lich->nhanVien;
+        $maHDVCu = (int) $lich->MaHDV;
+        $maNVCu = (int) $lich->MaNV;
+        $soChoCu = (int) $lich->SoChoToiDa;
+        $trangThaiCu = $lich->TrangThai;
+
+        $request->merge([
+            'MaTN' => $lich->MaTN,
+            'NgayDienRa' => $lich->NgayDienRa->format('Y-m-d'),
+            'GioBD' => substr((string) $lich->GioBD, 0, 5),
+        ]);
         $data = $this->validated($request, $lich);
+
+        if ($lich->hasActiveBookings() && $data['TrangThai'] === 'Đã hủy') {
+            return back()->withInput()->withErrors([
+                'TrangThai' => 'Không thể hủy lịch vì đã có khách đặt chỗ.',
+            ]);
+        }
+
+        if (!in_array($data['TrangThai'], ['Đã hủy', 'Đã dời'], true)) {
+            $data['TrangThai'] = $lich->soChoDaDat() >= (int) $data['SoChoToiDa']
+                ? 'Hết chỗ'
+                : 'Còn chỗ';
+        }
+
+        $data = array_intersect_key($data, array_flip(['MaHDV', 'MaNV', 'SoChoToiDa', 'TrangThai']));
+        $huongDanVienMoi = HuongDanVien::findOrFail($data['MaHDV']);
+        $nhanVienMoi = NhanVien::findOrFail($data['MaNV']);
+        $coThayDoi = $maHDVCu !== (int) $data['MaHDV']
+            || $maNVCu !== (int) $data['MaNV']
+            || $soChoCu !== (int) $data['SoChoToiDa']
+            || $trangThaiCu !== $data['TrangThai'];
+        $nguoiNhan = [];
+        $emailKhongHopLe = [];
+
+        if ($coThayDoi) {
+            $cacPhanCong = [
+                [
+                    'cu' => $huongDanVienCu,
+                    'moi' => $huongDanVienMoi,
+                    'maCu' => $maHDVCu,
+                    'maMoi' => (int) $data['MaHDV'],
+                    'vaiTro' => 'Hướng dẫn viên',
+                ],
+                [
+                    'cu' => $nhanVienCu,
+                    'moi' => $nhanVienMoi,
+                    'maCu' => $maNVCu,
+                    'maMoi' => (int) $data['MaNV'],
+                    'vaiTro' => 'Nhân viên phụ trách',
+                ],
+            ];
+
+            foreach ($cacPhanCong as $phanCong) {
+                if ($phanCong['maCu'] === $phanCong['maMoi']) {
+                    $nguoiNhan[] = [
+                        'nguoi' => $phanCong['moi'],
+                        'vaiTro' => $phanCong['vaiTro'],
+                        'thongBao' => 'Lịch bạn đang phụ trách đã được cập nhật.',
+                    ];
+                    continue;
+                }
+
+                if ($phanCong['cu']) {
+                    $nguoiNhan[] = [
+                        'nguoi' => $phanCong['cu'],
+                        'vaiTro' => $phanCong['vaiTro'],
+                        'thongBao' => 'Bạn không còn được phân công cho lịch này sau khi cập nhật.',
+                    ];
+                }
+
+                $nguoiNhan[] = [
+                    'nguoi' => $phanCong['moi'],
+                    'vaiTro' => $phanCong['vaiTro'],
+                    'thongBao' => 'Bạn được phân công phụ trách lịch này sau khi cập nhật.',
+                ];
+            }
+
+            foreach ($nguoiNhan as $index => $thongTin) {
+                $email = trim((string) $thongTin['nguoi']->Email);
+                $ten = $thongTin['nguoi'] instanceof NhanVien
+                    ? $thongTin['nguoi']->HoTen
+                    : $thongTin['nguoi']->TenHDV;
+
+                if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                    $emailKhongHopLe[] = $thongTin['vaiTro'] . ': ' . $ten;
+                    unset($nguoiNhan[$index]);
+                    continue;
+                }
+
+                $nguoiNhan[$index]['email'] = $email;
+                $nguoiNhan[$index]['ten'] = $ten;
+            }
+
+            $nguoiNhan = array_values($nguoiNhan);
+            if ($nguoiNhan !== []) {
+                try {
+                    $googleMail->assertConfigured();
+                } catch (GoogleMailException $exception) {
+                    Log::error('Không thể cập nhật phân công lịch vì chưa cấu hình email thông báo.', [
+                        'MaLich' => $lich->MaLich,
+                        'reason' => $exception->getMessage(),
+                    ]);
+
+                    return back()->withInput()->with(
+                        'toast_loi',
+                        'Chưa lưu thay đổi phân công vì email thông báo chưa được cấu hình.'
+                    );
+                }
+            }
+        }
+
         $lich->update($data);
+        $lich->syncAvailabilityStatus();
+        $lich->unsetRelation('huongDanVien');
+        $lich->unsetRelation('nhanVien');
+        $lich->load(['hoatDong', 'huongDanVien', 'nhanVien']);
+
+        $soGuiThanhCong = 0;
+        $soGuiThatBai = 0;
+        foreach ($nguoiNhan as $thongTin) {
+            try {
+                $googleMail->sendScheduleAssignmentUpdateEmail(new CapNhatPhanCongLichMail(
+                    emailNhan: $thongTin['email'],
+                    emailGui: (string) config('mail.mailers.schedule.username'),
+                    hoTen: $thongTin['ten'],
+                    vaiTro: $thongTin['vaiTro'],
+                    thongBao: $thongTin['thongBao'],
+                    lich: $lich,
+                ));
+                $soGuiThanhCong++;
+            } catch (GoogleMailException $exception) {
+                $soGuiThatBai++;
+                Log::error('Không thể gửi email cập nhật phân công lịch.', [
+                    'MaLich' => $lich->MaLich,
+                    'email' => $thongTin['email'],
+                    'reason' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        if ($emailKhongHopLe !== []) {
+            Log::warning('Người bị ảnh hưởng bởi cập nhật phân công không có email hợp lệ.', [
+                'MaLich' => $lich->MaLich,
+                'nguoiNhan' => $emailKhongHopLe,
+            ]);
+        }
+
+        if ($soGuiThatBai > 0 || $emailKhongHopLe !== []) {
+            $thongBao = "Đã cập nhật lịch #{$lich->MaLich}. Gửi thành công {$soGuiThanhCong} email, thất bại {$soGuiThatBai} email.";
+            if ($emailKhongHopLe !== []) {
+                $thongBao .= ' Một số người bị ảnh hưởng không có email hợp lệ.';
+            }
+
+            return redirect()->route('quanly.lich-to-chuc.index')->with('toast_loi', $thongBao);
+        }
+
+        $thongBao = "Đã cập nhật lịch #{$lich->MaLich} thành công.";
+        if ($soGuiThanhCong > 0) {
+            $thongBao .= " Đã gửi email thông báo đến {$soGuiThanhCong} người bị ảnh hưởng.";
+        }
 
         return redirect()
             ->route('quanly.lich-to-chuc.index')
-            ->with('toast_ok', "Đã cập nhật lịch #{$lich->MaLich} thành công.");
+            ->with('toast_ok', $thongBao);
     }
 
     // Xóa lịch (chỉ khi chưa có đơn hợp lệ)
@@ -148,9 +374,7 @@ class LichToChucController extends Controller
                 ->with('toast_loi', "Không thể xóa lịch #{$lich->MaLich} vì đã diễn ra.");
         }
 
-        $coaDon = $lich->donDatLichs()
-            ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
-            ->exists();
+        $coaDon = $lich->hasActiveBookings();
 
         if ($coaDon) {
             return back()->with('loi', "Không thể xóa lịch #{$lich->MaLich} vì đã có đơn đặt chỗ.");
@@ -165,10 +389,13 @@ class LichToChucController extends Controller
     }
 
     // Calendar: lịch theo tháng
+    // Calendar: lịch theo tháng
     private function lichThang(Request $request)
     {
         $thang = (int) ($request->query('thang') ?: now()->month);
         $nam   = (int) ($request->query('nam')   ?: now()->year);
+        $maTN  = $request->query('MaTN'); // Lọc hoạt động
+        $trangThai = $request->query('trang_thai'); // Lọc trạng thái (MỚI)
 
         // Clamp tháng hợp lệ
         if ($thang < 1) { $thang = 12; $nam--; }
@@ -181,10 +408,16 @@ class LichToChucController extends Controller
             ->with(['hoatDong', 'huongDanVien'])
             ->withSum([
                 'donDatLichs as da_dat' => fn ($q) =>
-                    $q->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán']),
+                    $q->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực']),
             ], 'SLNguoiLon')
+            ->withSum([
+                'donDatLichs as da_dat_tre_em' => fn ($q) =>
+                    $q->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực']),
+            ], 'SLTreEm')
             ->whereDate('NgayDienRa', '>=', $dauThang)
             ->whereDate('NgayDienRa', '<=', $cuoiThang)
+            ->when($maTN, fn ($q) => $q->where('MaTN', $maTN)) // Lọc theo hoạt động
+            ->when($trangThai, fn ($q) => $q->where('TrangThai', $trangThai)) // Lọc theo trạng thái (MỚI)
             ->orderBy('NgayDienRa')
             ->orderBy('GioBD')
             ->get()
@@ -197,7 +430,7 @@ class LichToChucController extends Controller
                 'ngay'       => $l->NgayDienRa?->format('d/m/Y'),
                 'gio'        => substr((string)$l->GioBD, 0, 5),
                 'hdv'        => $l->huongDanVien?->TenHDV ?? '—',
-                'da_dat'     => (int)($l->da_dat ?? 0),
+                'da_dat'     => (int) ($l->da_dat ?? 0) + (int) ($l->da_dat_tre_em ?? 0),
                 'toi_da'     => $l->SoChoToiDa,
                 'trang_thai' => $l->TrangThai,
                 'da_qua'     => $l->NgayDienRa->isPast() && !$l->NgayDienRa->isToday(),
@@ -214,10 +447,9 @@ class LichToChucController extends Controller
             'nam'           => $nam,
             'dauThang'      => $dauThang,
             'hoatDongs'     => HDTraiNghiem::orderBy('TenTN')->get(['MaTN','TenTN']),
-            'huongDanViens' => HuongDanVien::where('TrangThai','Đang hoạt động')->orderBy('TenHDV')->get(['MaHDV','TenHDV']),
+            'dsTrangThai'   => self::TRANG_THAI, // Truyền danh sách trạng thái (MỚI)
         ]);
     }
-
     // Form dời lịch
     public function formDoiLich(LichTraiNghiem $lich)
     {
@@ -259,7 +491,7 @@ class LichToChucController extends Controller
     }
 
     // Xử lý dời lịch
-    public function xuLyDoiLich(Request $request, LichTraiNghiem $lich)
+    public function xuLyDoiLich(Request $request, LichTraiNghiem $lich, GoogleMailService $googleMail)
     {
         $request->validate([
             'MaLichMoi' => ['required', 'integer',
@@ -276,12 +508,14 @@ class LichToChucController extends Controller
         ]);
 
         $lichMoi = LichTraiNghiem::with(['hoatDong.diaDiem'])->findOrFail($request->MaLichMoi);
-        $lich->load(['hoatDong.diaDiem', 'donDatLichs.khachHang']);
+
+        $donAnhHuong = $lich->donDatLichs()
+            ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
+            ->with('khachHang')
+            ->get();
 
         // Kiểm tra lịch mới còn đủ chỗ
-        $soKhachCan = $lich->donDatLichs()
-            ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
-            ->sum(DB::raw('SLNguoiLon + SLTreEm'));
+        $soKhachCan = $donAnhHuong->sum(fn ($don) => $don->SLNguoiLon + $don->SLTreEm);
 
         $daDatMoi = $lichMoi->donDatLichs()
             ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
@@ -293,9 +527,38 @@ class LichToChucController extends Controller
                 ->withErrors(['MaLichMoi' => "Lịch thay thế không đủ chỗ. Cần {$soKhachCan} chỗ, còn " . ($lichMoi->SoChoToiDa - $daDatMoi) . " chỗ."]);
         }
 
-        DB::transaction(function () use ($lich, $lichMoi, $request) {
+        $khachHangAnhHuong = $donAnhHuong
+            ->map(fn ($don) => $don->khachHang)
+            ->filter()
+            ->unique('MaKH')
+            ->values();
+        $nguoiNhan = $khachHangAnhHuong
+            ->filter(fn ($khachHang) => filter_var(trim((string) $khachHang->Email), FILTER_VALIDATE_EMAIL))
+            ->unique(fn ($khachHang) => strtolower(trim($khachHang->Email)))
+            ->values();
+        $khachHangThieuEmail = $khachHangAnhHuong
+            ->filter(fn ($khachHang) => !filter_var(trim((string) $khachHang->Email), FILTER_VALIDATE_EMAIL))
+            ->values();
+
+        if ($nguoiNhan->isNotEmpty()) {
+            try {
+                $googleMail->assertConfigured();
+            } catch (GoogleMailException $exception) {
+                Log::error('Không thể dời lịch vì chưa cấu hình được email thông báo.', [
+                    'MaLich' => $lich->MaLich,
+                    'reason' => $exception->getMessage(),
+                ]);
+
+                return back()->withInput()
+                    ->with('toast_loi', 'Chưa dời lịch vì email thông báo chưa được cấu hình. Hãy kiểm tra cấu hình hệ thống.');
+            }
+        }
+
+        $maDonAnhHuong = $donAnhHuong->pluck('MaDon');
+        DB::transaction(function () use ($lich, $lichMoi, $request, $maDonAnhHuong) {
             // 1. Chuyển tất cả đơn hợp lệ sang lịch mới
             $lich->donDatLichs()
+                ->whereIn('MaDon', $maDonAnhHuong)
                 ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
                 ->update([
                     'MaLich'   => $lichMoi->MaLich,
@@ -308,50 +571,69 @@ class LichToChucController extends Controller
                 'LyDoDoi'   => $request->LyDoDoi,
                 'MaLichMoi' => $lichMoi->MaLich,
             ]);
-
-            // 3. Gửi email thông báo cho từng khách hàng có đơn
-            $daDatKhach = $lich->donDatLichs()
-                ->with('khachHang')
-                ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
-                ->get();
-
-            // Load lại lich với relation sau khi update
-            $lichCuFull = LichTraiNghiem::with(['hoatDong.diaDiem'])->find($lich->MaLich);
-            $lichMoiFull = LichTraiNghiem::with(['hoatDong.diaDiem'])->find($lichMoi->MaLich);
-
-            $daDatKhach->unique('MaKH')->each(function ($don) use ($lichCuFull, $lichMoiFull, $request) {
-                $kh = $don->khachHang;
-                if ($kh && $kh->Email) {
-                    try {
-                        Mail::to($kh->Email)->send(new DoiLichMail(
-                            hoTen: $kh->HoTen,
-                            lichCu: $lichCuFull,
-                            lichMoi: $lichMoiFull,
-                            lyDo: $request->LyDoDoi,
-                        ));
-                    } catch (\Throwable) {
-                        // Không để lỗi mail làm hỏng toàn bộ transaction
-                    }
-                }
-            });
         });
+        $lichMoi->syncAvailabilityStatus();
+
+        $lichCuFull = $lich->fresh(['hoatDong.diaDiem']);
+        $lichMoiFull = $lichMoi->fresh(['hoatDong.diaDiem']);
+        $soGuiThanhCong = 0;
+        $soGuiThatBai = 0;
+
+        foreach ($nguoiNhan as $khachHang) {
+            try {
+                $googleMail->sendScheduleChangeEmail(new DoiLichMail(
+                    emailNhan: $khachHang->Email,
+                    emailGui: (string) config('mail.mailers.schedule.username'),
+                    hoTen: $khachHang->HoTen,
+                    lichCu: $lichCuFull,
+                    lichMoi: $lichMoiFull,
+                    lyDo: $request->LyDoDoi,
+                ));
+                $soGuiThanhCong++;
+            } catch (GoogleMailException $exception) {
+                $soGuiThatBai++;
+                Log::error('Không thể gửi email thông báo dời lịch cho khách hàng.', [
+                    'MaLich' => $lich->MaLich,
+                    'MaKH' => $khachHang->MaKH,
+                    'reason' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        if ($khachHangThieuEmail->isNotEmpty()) {
+            Log::warning('Một số khách bị ảnh hưởng bởi việc dời lịch không có email hợp lệ.', [
+                'MaLich' => $lich->MaLich,
+                'MaKH' => $khachHangThieuEmail->pluck('MaKH')->all(),
+            ]);
+        }
+
+        $thongBaoDoiLich = "Đã dời lịch #{$lich->MaLich} sang lịch #{$request->MaLichMoi}.";
+        if ($soGuiThatBai > 0 || $khachHangThieuEmail->isNotEmpty()) {
+            $chiTietEmail = " Gửi thành công {$soGuiThanhCong} email, thất bại {$soGuiThatBai} email.";
+            if ($khachHangThieuEmail->isNotEmpty()) {
+                $chiTietEmail .= " {$khachHangThieuEmail->count()} khách hàng không có email hợp lệ.";
+            }
+
+            return redirect()
+                ->route('quanly.lich-to-chuc.index')
+                ->with('toast_loi', $thongBaoDoiLich . $chiTietEmail);
+        }
+
+        if ($soGuiThanhCong === 0) {
+            $thongBaoDoiLich .= ' Không có khách hàng cần gửi email thông báo.';
+        } else {
+            $thongBaoDoiLich .= " Đã gửi email thông báo tới {$soGuiThanhCong} khách hàng.";
+        }
 
         return redirect()
             ->route('quanly.lich-to-chuc.index')
-            ->with('toast_ok', "Đã dời lịch #{$lich->MaLich} sang lịch #{$request->MaLichMoi} thành công.");
+            ->with('toast_ok', $thongBaoDoiLich);
     }
 
     // Validate dùng chung cho store và update
     private function validated(Request $request, ?LichTraiNghiem $lich = null): array
     {
-        // Nếu đang sửa và giảm SoChoToiDa: không được nhỏ hơn số chỗ đã đặt
-        $minCho = 1;
-        if ($lich) {
-            $daDat = $lich->donDatLichs()
-                ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
-                ->sum(\Illuminate\Support\Facades\DB::raw('SLNguoiLon + SLTreEm'));
-            $minCho = max(1, (int) $daDat);
-        }
+        $minCho = max(1, $lich?->soChoDaDat() ?? 0);
 
         return $request->validate(
             [
@@ -361,9 +643,15 @@ class LichToChucController extends Controller
                     'required', 'integer', Rule::exists('huong_dan_vien', 'MaHDV')->where('TrangThai', 'Đang hoạt động'),
                     // Hướng dẫn viên không được trùng ca (cùng ngày + giờ), trừ ca đang sửa
                     function ($attr, $val, $fail) use ($request, $lich) {
+                        if (!preg_match('/^\d{2}:\d{2}$/', (string) $request->GioBD)) {
+                            return;
+                        }
+
+                        $gioBD = $request->GioBD . ':00';
                         $trung = LichTraiNghiem::where('MaHDV', $val)
-                            ->where('NgayDienRa', $request->NgayDienRa)
-                            ->where('GioBD', $request->GioBD)
+                            ->whereDate('NgayDienRa', $request->NgayDienRa)
+                            ->where('GioBD', $gioBD)
+                            ->whereNotIn('TrangThai', ['Đã hủy', 'Đã dời'])
                             ->when($lich, fn ($q) => $q->where('MaLich', '!=', $lich->MaLich))
                             ->exists();
                         if ($trung) {
@@ -371,11 +659,52 @@ class LichToChucController extends Controller
                         }
                     },
                 ],
-                'MaNV'        => ['required', 'integer', Rule::exists('nhan_vien', 'MaNV')],
-                'NgayDienRa'  => ['required', 'date', 'after_or_equal:today'],
+                'MaNV'        => [
+                    'required', 'integer', Rule::exists('nhan_vien', 'MaNV')->whereIn(
+                        'MaVT',
+                        VaiTro::where('TenVT', 'Nhân viên')->pluck('MaVT')
+                    ),
+                    // Nhân viên không được trùng ca, trừ ca đang sửa.
+                    function ($attr, $val, $fail) use ($request, $lich) {
+                        if (!preg_match('/^\d{2}:\d{2}$/', (string) $request->GioBD)) {
+                            return;
+                        }
+
+                        $gioBD = $request->GioBD . ':00';
+                        $trung = LichTraiNghiem::where('MaNV', $val)
+                            ->whereDate('NgayDienRa', $request->NgayDienRa)
+                            ->where('GioBD', $gioBD)
+                            ->whereNotIn('TrangThai', ['Đã hủy', 'Đã dời'])
+                            ->when($lich, fn ($q) => $q->where('MaLich', '!=', $lich->MaLich))
+                            ->exists();
+                        if ($trung) {
+                            $fail('Nhân viên này đã có ca vào ngày và giờ đó.');
+                        }
+                    },
+                ],
+                'NgayDienRa'  => [
+                    'required', 'date', 'after_or_equal:today',
+                    // Kiểm tra ngày diễn ra phải nằm trong thời gian hoạt động (NgayBD - NgayKT)
+                    function ($attr, $val, $fail) use ($request) {
+                        $hoatDong = HDTraiNghiem::find($request->MaTN);
+                        if ($hoatDong && $hoatDong->NgayBD && $hoatDong->NgayKT) {
+                            $ngayDienRa = \Carbon\Carbon::parse($val);
+                            if ($ngayDienRa->lt($hoatDong->NgayBD) || $ngayDienRa->gt($hoatDong->NgayKT)) {
+                                $fail('Ngày diễn ra phải trong thời gian hoạt động (' . 
+                                      $hoatDong->NgayBD->format('d/m/Y') . ' - ' . 
+                                      $hoatDong->NgayKT->format('d/m/Y') . ').');
+                            }
+                        }
+                    },
+                ],
                 'GioBD'       => ['required', 'date_format:H:i'],
                 'SoChoToiDa'  => ['required', 'integer', "min:{$minCho}", 'max:500'],
-                'TrangThai'   => ['required', Rule::in(self::TRANG_THAI)],
+                'TrangThai'   => [
+                    'required',
+                    Rule::in($lich && $lich->TrangThai === 'Đã dời'
+                        ? [...self::TRANG_THAI, 'Đã dời']
+                        : self::TRANG_THAI),
+                ],
             ],
             [
                 'MaTN.required'       => 'Vui lòng chọn hoạt động trải nghiệm.',

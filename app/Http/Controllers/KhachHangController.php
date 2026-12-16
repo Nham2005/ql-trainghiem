@@ -24,12 +24,7 @@ class KhachHangController extends Controller
     // Hàm tính số chỗ còn trống của 1 lịch trải nghiệm
     public static function tinhChoTrong($lich)
     {
-        $daDat = DonDatLich::where('MaLich', $lich->MaLich)
-            ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền'])
-            ->selectRaw('COALESCE(SUM(SLNguoiLon + SLTreEm), 0) as tong_khach')
-            ->value('tong_khach');
-
-        return max(0, $lich->SoChoToiDa - $daDat);
+        return max(0, (int) $lich->SoChoToiDa - $lich->soChoDaDat());
     }
 
     // ================= HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU =================
@@ -165,7 +160,13 @@ class KhachHangController extends Controller
         }
 
         // Kiểm tra số chỗ trống của ca mới
+        $lichCu = $don->lich;
         $lichMoi = LichTraiNghiem::findOrFail($request->MaLichMoi);
+        $lichMoi->syncAvailabilityStatus();
+        if (in_array($lichMoi->TrangThai, ['Đã hủy', 'Đã dời'], true)) {
+            return back()->with('loi', 'Ca mới không còn nhận đổi lịch.');
+        }
+
         $soKhachCuaDon = $don->SLNguoiLon + $don->SLTreEm;
         $choTrongMoi = self::tinhChoTrong($lichMoi);
 
@@ -176,6 +177,8 @@ class KhachHangController extends Controller
         // Cập nhật sang lịch mới (Ca cũ tự động được cộng lại chỗ trống)
         $don->MaLich = $lichMoi->MaLich;
         $don->save();
+        $lichCu?->syncAvailabilityStatus();
+        $lichMoi->syncAvailabilityStatus();
 
         return back()->with('thanh_cong', 'Đổi lịch trải nghiệm thành công! Mã vé của bạn đã được cập nhật sang ca mới.');
     }
@@ -212,6 +215,7 @@ class KhachHangController extends Controller
         if ($don->ThoiGianTT !== null || in_array($don->TrangThai, ['Đã thanh toán', 'Sắp diễn ra'])) {
             $don->TrangThai = 'Chờ hoàn tiền';
             $don->save();
+            $don->lich?->syncAvailabilityStatus();
 
             return back()->with('thanh_cong', 'Đã hủy lịch thành công! Đơn chuyển sang trạng thái Chờ hoàn tiền (' . number_format($don->TongTien, 0, ',', '.') . 'đ).');
         }
@@ -219,6 +223,7 @@ class KhachHangController extends Controller
         // Nếu đơn CHƯA THANH TOÁN -> hủy trực tiếp
         $don->TrangThai = 'Đã hủy';
         $don->save();
+        $don->lich?->syncAvailabilityStatus();
 
         return back()->with('thanh_cong', 'Đã hủy đơn đặt lịch thành công!');
     }

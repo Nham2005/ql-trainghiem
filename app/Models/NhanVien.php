@@ -7,13 +7,17 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 class NhanVien extends Authenticatable
 {
     protected $table = 'nhan_vien';
+
     protected $primaryKey = 'MaNV';
+
     public $timestamps = false;
 
     protected $fillable = ['HoTen', 'MatKhau', 'Email', 'SDT', 'TrangThai', 'MaVT'];
 
     protected $authPasswordName = 'MatKhau';
+
     protected $hidden = ['MatKhau'];
+
     protected $rememberTokenName = 'remember_token';
 
     public function vaiTro()

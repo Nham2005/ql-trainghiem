@@ -1,4 +1,4 @@
-﻿@extends('giao-dien.quan-ly')
+@extends('giao-dien.quan-ly')
 @section('title', 'Lịch tổ chức — Tháng ' . $thang . '/' . $nam)
 
 @section('content')
@@ -101,29 +101,26 @@
             <input type="hidden" id="filter-maTN" value="{{ request('MaTN') }}">
         </div>
 
-        {{-- Dropdown lọc HDV --}}
-        <div class="cus-select" data-name="MaHDV" style="min-width:150px;">
+        {{-- Dropdown lọc TRẠNG THÁI (MỚI - thay thế HDV) --}}
+        <div class="cus-select" data-name="trang_thai" style="min-width:150px;">
             <button type="button" class="cus-select__btn" aria-haspopup="listbox" aria-expanded="false">
-                <span class="cus-select__label">{{ request('MaHDV') ? ($huongDanViens->firstWhere('MaHDV', request('MaHDV'))?->TenHDV ?? 'HDV: Tất cả') : 'HDV: Tất cả' }}</span>
+                <span class="cus-select__label">{{ request('trang_thai') ?: 'Trạng thái: Tất cả' }}</span>
                 @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'mui-ten'])
             </button>
             <ul class="cus-select__list" role="listbox">
-                @foreach ($huongDanViens as $hdv)
-                    <li class="cus-select__item @if(request('MaHDV') == $hdv->MaHDV) is-selected @endif"
-                        data-value="{{ $hdv->MaHDV }}" role="option">{{ $hdv->TenHDV }}</li>
+                <li class="cus-select__item @if(!request('trang_thai')) is-selected @endif" data-value="">Trạng thái: Tất cả</li>
+                @foreach ($dsTrangThai as $tt)
+                    <li class="cus-select__item @if(request('trang_thai') === $tt) is-selected @endif"
+                        data-value="{{ $tt }}" role="option">{{ $tt }}</li>
                 @endforeach
             </ul>
-            <input type="hidden" id="filter-maHDV" value="{{ request('MaHDV') }}">
+            <input type="hidden" id="filter-trang-thai" value="{{ request('trang_thai') }}">
         </div>
 
-        {{-- Tab chế độ xem --}}
-        <div class="cal-view-tabs">
-            <span class="cal-view-tab is-active">Tháng</span>
-            <a class="cal-view-tab"
-               href="{{ route('quanly.lich-to-chuc.index', array_merge(['xem'=>'bang'], request()->only(['thang','nam']))) }}">
-                Danh sách
-            </a>
-        </div>
+        {{-- Nút xem Danh sách (bỏ tab) --}}
+        <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.index', array_merge(['xem'=>'bang'], request()->only(['thang','nam','MaTN','trang_thai']))) }}">
+            @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'don']) Danh sách
+        </a>
     </div>
 </div>
 
@@ -155,7 +152,7 @@
                 <div class="cal-cell__lichs">
                     @foreach ($lichHom as $lich)
                         @php
-                            $daDat  = (int)($lich->da_dat ?? 0);
+                            $daDat  = (int) ($lich->da_dat ?? 0) + (int) ($lich->da_dat_tre_em ?? 0);
                             $mau = match($lich->TrangThai) {
                                 'Còn chỗ' => 'xanh',
                                 'Hết chỗ' => 'cam',

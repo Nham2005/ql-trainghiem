@@ -65,6 +65,9 @@
         Nếu bạn có thắc mắc, vui lòng liên hệ với chúng tôi qua hệ thống hỗ trợ.
         Chúng tôi xin lỗi vì sự bất tiện này.
     </p>
+    <p style="font-size:13px;margin-top:16px;">
+        Vui lòng truy cập website Nét Việt để kiểm tra và xác nhận thông tin lịch mới.
+    </p>
     <p style="margin-top:16px;">Trân trọng,<br><strong>Đội ngũ Nét Việt</strong></p>
 </div>
 </body>

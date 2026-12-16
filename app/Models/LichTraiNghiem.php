@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class LichTraiNghiem extends Model
 {
@@ -34,5 +35,34 @@ class LichTraiNghiem extends Model
     public function donDatLichs()
     {
         return $this->hasMany(DonDatLich::class, 'MaLich', 'MaLich');
+    }
+
+    public function soChoDaDat(): int
+    {
+        return (int) $this->donDatLichs()
+            ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực'])
+            ->sum(DB::raw('SLNguoiLon + SLTreEm'));
+    }
+
+    public function hasActiveBookings(): bool
+    {
+        return $this->donDatLichs()
+            ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực'])
+            ->exists();
+    }
+
+    public function syncAvailabilityStatus(): void
+    {
+        if (in_array($this->TrangThai, ['Đã hủy', 'Đã dời'], true)) {
+            return;
+        }
+
+        $status = $this->soChoDaDat() >= (int) $this->SoChoToiDa
+            ? 'Hết chỗ'
+            : 'Còn chỗ';
+
+        if ($this->TrangThai !== $status) {
+            $this->update(['TrangThai' => $status]);
+        }
     }
 }

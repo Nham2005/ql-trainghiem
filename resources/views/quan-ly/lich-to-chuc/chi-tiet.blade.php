@@ -138,6 +138,10 @@
 
             {{-- Nút thao tác --}}
             <div class="ct-actions">
+                <form method="POST" action="{{ route('quanly.lich-to-chuc.gui-email-hdv', $lich) }}">
+                    @csrf
+                    <button class="btn btn-light" type="submit">Gửi lại email cho HDV</button>
+                </form>
                 <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.edit', $lich) }}">
                     @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'sua'])
                     Sửa lịch

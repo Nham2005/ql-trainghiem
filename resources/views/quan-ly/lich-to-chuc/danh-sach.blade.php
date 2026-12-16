@@ -143,7 +143,7 @@
                 <tbody>
                     @forelse ($lichs as $lich)
                         @php
-                            $daDat  = (int) ($lich->da_dat ?? 0);
+                            $daDat  = (int) ($lich->da_dat_nl ?? 0) + (int) ($lich->da_dat_te ?? 0);
                             $conLai = $lich->SoChoToiDa - $daDat;
                             $pill   = match ($lich->TrangThai) {
                                 'Còn chỗ' => 'xanh',

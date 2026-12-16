@@ -49,6 +49,17 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        'schedule' => [
+            'transport' => env('SCHEDULE_MAIL_MAILER', 'smtp'),
+            'scheme' => env('SCHEDULE_MAIL_SCHEME', 'smtp'),
+            'host' => env('SCHEDULE_MAIL_HOST', 'smtp.gmail.com'),
+            'port' => env('SCHEDULE_MAIL_PORT', 587),
+            'username' => env('SCHEDULE_MAIL_USERNAME'),
+            'password' => env('SCHEDULE_MAIL_PASSWORD'),
+            'timeout' => 20,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],
