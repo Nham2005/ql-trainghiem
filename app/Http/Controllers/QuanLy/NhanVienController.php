@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // Xem nhân viên (bảng nhan_vien), theo mockup B02.
-// Quản lý CHỈ CÓ QUYỀN XEM: danh sách (tìm, lọc) và chi tiết từng nhân viên kèm các ca phụ trách.
+// Quản lý CHỈ CÓ QUYỀN XEM: danh sách (tìm, lọc) và chi tiết thông tin nhân viên.
 // Thêm / sửa / khóa tài khoản nhân viên do Quản trị viên (Admin) thực hiện ở khu Admin.
 // Danh sách gồm tài khoản Quản lý và Nhân viên, không hiện tài khoản Admin.
 class NhanVienController extends Controller
@@ -27,7 +27,8 @@ class NhanVienController extends Controller
             ->withCount([
                 'lichs as ca_thang_nay' => fn ($q) => $q->whereBetween('NgayDienRa', [today()->startOfMonth(), today()->endOfMonth()])
                     ->where('TrangThai', '!=', 'Đã hủy'),
-                'lichs as ca_sap_toi' => fn ($q) => $q->whereDate('NgayDienRa', '>=', today())->where('TrangThai', '!=', 'Đã hủy'),
+                'lichs as ca_sap_toi' => fn ($q) => $q->whereDate('NgayDienRa', '>=', today())
+                    ->where('TrangThai', '!=', 'Đã hủy'),
             ])
             ->when($tuKhoa !== '', function ($q) use ($tuKhoa) {
                 $q->where(function ($q) use ($tuKhoa) {
@@ -58,22 +59,31 @@ class NhanVienController extends Controller
         abort_unless($this->vaiTroXemDuoc()->pluck('MaVT')->contains($nhanVien->MaVT), 404);
 
         $nhanVien->load('vaiTro');
+        $laNhanVien = $nhanVien->vaiTro?->TenVT === 'Nhân viên';
 
-        return view('quan-ly.nhan-vien.chi-tiet', [
+        $duLieu = [
             'nhanVien'   => $nhanVien,
-            'caSapToi'   => $nhanVien->lichs()
+            'caThangNay' => $nhanVien->lichs()->whereBetween('NgayDienRa', [today()->startOfMonth(), today()->endOfMonth()])
+                ->where('TrangThai', '!=', 'Đã hủy')->count(),
+            'laToi'      => $nhanVien->MaNV === Auth::guard('staff')->id(),
+        ];
+
+        if ($laNhanVien) {
+            $duLieu['caSapToi'] = $nhanVien->lichs()
                 ->with(['hoatDong', 'huongDanVien'])
                 ->whereDate('NgayDienRa', '>=', today())
                 ->where('TrangThai', '!=', 'Đã hủy')
                 ->orderBy('NgayDienRa')->orderBy('GioBD')
-                ->get(),
-            'caThangNay' => $nhanVien->lichs()->whereBetween('NgayDienRa', [today()->startOfMonth(), today()->endOfMonth()])
-                ->where('TrangThai', '!=', 'Đã hủy')->count(),
-            'soTinTuc'   => $nhanVien->tinTucs()->count(),
-            'soKhuyenMai' => $nhanVien->khuyenMais()->count(),
-            'laToi'      => $nhanVien->MaNV === Auth::guard('staff')->id(),
-            'linkLich'   => Route::has('quanly.lich-to-chuc.index') ? route('quanly.lich-to-chuc.index') : null,
-        ]);
+                ->get();
+            $duLieu['linkLich'] = Route::has('quanly.lich-to-chuc.index')
+                ? route('quanly.lich-to-chuc.index')
+                : null;
+        } else {
+            $duLieu['soTinTuc'] = $nhanVien->tinTucs()->count();
+            $duLieu['soKhuyenMai'] = $nhanVien->khuyenMais()->count();
+        }
+
+        return view('quan-ly.nhan-vien.chi-tiet', $duLieu);
     }
 
     // Vai trò Quản lý được xem: Quản lý và Nhân viên (không có Admin)

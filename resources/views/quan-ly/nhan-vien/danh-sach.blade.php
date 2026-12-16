@@ -7,7 +7,7 @@
         <div>
             <div class="breadcrumb"><a href="{{ route('manager.dashboard') }}">Quản lý</a><span>›</span><span class="hien-tai">Nhân viên</span></div>
             <h1>Nhân viên</h1>
-            <p>Xem tài khoản nhân viên vận hành và các ca nhân viên phụ trách check-in. Thêm, sửa, khóa tài khoản do Quản trị viên (Admin) thực hiện.</p>
+            <p>Xem thông tin tài khoản nhân viên vận hành và số ca trong tháng. Thêm, sửa, khóa tài khoản do Quản trị viên (Admin) thực hiện.</p>
         </div>
     </div>
 
@@ -80,7 +80,12 @@
                             </td>
                             <td class="so">{{ $nv->SDT }}</td>
                             <td><span @class(['pill', 'xanh-duong' => $laNhanVien, 'vang' => ! $laNhanVien])>{{ $nv->vaiTro?->TenVT }}</span></td>
-                            <td class="so">{{ $nv->ca_thang_nay }} ca<span class="nho">{{ $nv->ca_sap_toi }} ca sắp tới</span></td>
+                            <td class="so">
+                                {{ $nv->ca_thang_nay }} ca
+                                @if ($laNhanVien)
+                                    <span class="nho">{{ $nv->ca_sap_toi }} ca sắp tới</span>
+                                @endif
+                            </td>
                             <td><span @class(['pill', 'xanh' => $hoatDong, 'xam' => ! $hoatDong])>{{ $nv->TrangThai }}</span></td>
                             <td>
                                 <div class="thao-tac">

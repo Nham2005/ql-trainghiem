@@ -65,6 +65,11 @@ class AdminTaiKhoanTest extends TestCase
 
     protected function tearDown(): void
     {
+        Schema::dropIfExists('khuyen_mai');
+        Schema::dropIfExists('tin_tuc');
+        Schema::dropIfExists('huong_dan_vien');
+        Schema::dropIfExists('hd_trai_nghiem');
+        Schema::dropIfExists('lich_trai_nghiem');
         Schema::dropIfExists('don_dat_lich');
         Schema::dropIfExists('khach_hang');
         Schema::dropIfExists('nhan_vien');
@@ -199,6 +204,119 @@ class AdminTaiKhoanTest extends TestCase
             ->assertSee('Ma trận phân quyền');
     }
 
+    public function test_admin_profile_uses_the_admin_layout_and_shared_profile_form(): void
+    {
+        $this->actingAs($this->admin, 'staff')
+            ->get(route('taikhoan.hoso'))
+            ->assertOk()
+            ->assertSee('ql-sidebar', false)
+            ->assertSee('Thông tin cá nhân')
+            ->assertSee(route('taikhoan.hoso.update'))
+            ->assertSee(route('taikhoan.doimatkhau'));
+
+        $this->get(route('admin.ho-so'))
+            ->assertOk()
+            ->assertSee('ql-sidebar', false)
+            ->assertSee('Thông tin cá nhân');
+    }
+
+    public function test_manager_and_employee_details_show_role_specific_information(): void
+    {
+        Schema::create('lich_trai_nghiem', function (Blueprint $table): void {
+            $table->integer('MaLich')->primary();
+            $table->date('NgayDienRa');
+            $table->time('GioBD');
+            $table->string('TrangThai', 20);
+            $table->integer('MaNV');
+            $table->integer('MaTN');
+            $table->integer('MaHDV');
+        });
+        Schema::create('hd_trai_nghiem', function (Blueprint $table): void {
+            $table->integer('MaTN')->primary();
+            $table->string('TenTN');
+        });
+        Schema::create('huong_dan_vien', function (Blueprint $table): void {
+            $table->integer('MaHDV')->primary();
+            $table->string('TenHDV');
+        });
+        Schema::create('tin_tuc', function (Blueprint $table): void {
+            $table->integer('MaTT')->primary();
+            $table->integer('MaNV');
+        });
+        Schema::create('khuyen_mai', function (Blueprint $table): void {
+            $table->integer('MaKM')->primary();
+            $table->integer('MaNV');
+        });
+
+        $managerRole = VaiTro::create(['MaVT' => 2, 'TenVT' => 'Quản lý']);
+        $manager = NhanVien::create([
+            'MaNV' => 2,
+            'HoTen' => 'Quan Ly',
+            'MatKhau' => Hash::make('password123'),
+            'Email' => 'manager@example.com',
+            'SDT' => '0900000002',
+            'TrangThai' => 'Hoạt động',
+            'MaVT' => $managerRole->MaVT,
+        ]);
+        $employee = NhanVien::create([
+            'MaNV' => 3,
+            'HoTen' => 'Nhan Vien',
+            'MatKhau' => Hash::make('password123'),
+            'Email' => 'employee@example.com',
+            'SDT' => '0900000003',
+            'TrangThai' => 'Hoạt động',
+            'MaVT' => $this->employeeRole->MaVT,
+        ]);
+        \Illuminate\Support\Facades\DB::table('hd_trai_nghiem')->insert([
+            'MaTN' => 1,
+            'TenTN' => 'Gốm thủ công',
+        ]);
+        \Illuminate\Support\Facades\DB::table('huong_dan_vien')->insert([
+            'MaHDV' => 1,
+            'TenHDV' => 'Hướng dẫn viên A',
+        ]);
+        \Illuminate\Support\Facades\DB::table('lich_trai_nghiem')->insert([
+            'MaLich' => 1,
+            'NgayDienRa' => today()->addDays(2)->toDateString(),
+            'GioBD' => '10:00:00',
+            'TrangThai' => 'Còn chỗ',
+            'MaNV' => $employee->MaNV,
+            'MaTN' => 1,
+            'MaHDV' => 1,
+        ]);
+        \Illuminate\Support\Facades\DB::table('tin_tuc')->insert([
+            'MaTT' => 1,
+            'MaNV' => $manager->MaNV,
+        ]);
+        \Illuminate\Support\Facades\DB::table('khuyen_mai')->insert([
+            'MaKM' => 1,
+            'MaNV' => $manager->MaNV,
+        ]);
+
+        $this->actingAs($manager, 'staff')
+            ->get(route('quanly.nhan-vien.index'))
+            ->assertOk()
+            ->assertSee('Ca trong tháng')
+            ->assertSee('1 ca sắp tới');
+
+        $this->get(route('quanly.nhan-vien.show', $employee))
+            ->assertOk()
+            ->assertSee('Ca phụ trách tháng này')
+            ->assertSee('Các ca sắp tới phụ trách (check-in khách)')
+            ->assertSee('Gốm thủ công')
+            ->assertSee('Hướng dẫn viên A')
+            ->assertDontSee('Tin tức đã đăng')
+            ->assertDontSee('Khuyến mãi đã tạo');
+
+        $this->get(route('quanly.nhan-vien.show', $manager))
+            ->assertOk()
+            ->assertSee('Tin tức đã đăng')
+            ->assertSee('Khuyến mãi đã tạo')
+            ->assertSee('1 bài')
+            ->assertSee('1 mã')
+            ->assertDontSee('Các ca sắp tới phụ trách (check-in khách)');
+    }
+
     public function test_all_four_roles_can_update_their_own_profile_through_the_shared_endpoint(): void
     {
         $managerRole = VaiTro::create(['MaVT' => 2, 'TenVT' => 'Quản lý']);
@@ -220,6 +338,18 @@ class AdminTaiKhoanTest extends TestCase
             'TrangThai' => 'Hoạt động',
             'MaVT' => $managerRole->MaVT,
         ]);
+        $this->actingAs($employee, 'staff')
+            ->get(route('taikhoan.hoso'))
+            ->assertOk()
+            ->assertSee(route('taikhoan.hoso.update'));
+
+        $this->actingAs($manager, 'staff')
+            ->get(route('quanly.ca-nhan.index'))
+            ->assertOk()
+            ->assertSee('Thông tin cá nhân')
+            ->assertSee(route('taikhoan.hoso.update'))
+            ->assertSee(route('taikhoan.doimatkhau'));
+
         $customer = KhachHang::create([
             'MaKH' => 10,
             'HoTen' => 'Khach Hang',
