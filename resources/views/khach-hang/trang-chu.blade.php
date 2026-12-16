@@ -95,7 +95,7 @@
         </div>
 
         @php
-            $khachHienTai = auth()->user();
+            $khachHienTai = \Illuminate\Support\Facades\Auth::guard('web')->user();
             $daDangNhap = $khachHienTai !== null;
             $userKey = $daDangNhap ? ($khachHienTai->MaKH ?? $khachHienTai->id ?? 'user') : 'guest';
         @endphp
@@ -260,6 +260,7 @@
     };
 
     document.addEventListener('DOMContentLoaded', sapXepVaCapNhatTim);
+    window.addEventListener('pageshow', sapXepVaCapNhatTim);
 })();
 </script>
 <!-- ================= 4. KHÁM PHÁ THEO VÙNG MIỀN ================= -->

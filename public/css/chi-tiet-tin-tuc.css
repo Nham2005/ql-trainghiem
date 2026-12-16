@@ -14,27 +14,22 @@
 .nv-news-hero {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(90deg, #7F1D1D 0%, #9E1B1B 50%, #7F1D1D 100%);
+    background:
+        url('trong-dong.svg') no-repeat right -80px center / 280px 280px,
+        linear-gradient(to right, #5A1214, #8B1E1E, #4A0E10);
     color: #FFFFFF;
 }
 
-.nv-news-hero-ring {
-    position: absolute;
-    right: -48px;
-    top: -48px;
-    width: 280px;
-    height: 280px;
-    border-radius: 9999px;
-    border: 18px solid rgba(255, 255, 255, 0.08);
-    pointer-events: none;
+@media (min-width: 768px) {
+    .nv-news-hero {
+        background:
+            url('trong-dong.svg') no-repeat right -55px center / 340px 340px,
+            linear-gradient(to right, #5A1214, #8B1E1E, #4A0E10);
+    }
 }
 
-.nv-news-hero-ring::after {
-    content: "";
-    position: absolute;
-    inset: 34px;
-    border-radius: 9999px;
-    border: 10px solid rgba(255, 255, 255, 0.08);
+.nv-news-hero-ring {
+    display: none;
 }
 
 .nv-news-hero-inner {

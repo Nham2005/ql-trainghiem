@@ -27,6 +27,10 @@
     $fileAnhChinh = ltrim($traiNghiem->HinhAnh ?? '', '/');
     $fileAnhChinh = preg_replace('#^storage/#', '', $fileAnhChinh);
     $srcAnhChinh  = $fileAnhChinh !== '' ? \Illuminate\Support\Facades\Storage::url($fileAnhChinh) : null;
+
+    $khachHienTai = \Illuminate\Support\Facades\Auth::guard('web')->user();
+    $daDangNhapKhach = $khachHienTai !== null;
+    $userKeyYeuThich = $daDangNhapKhach ? ($khachHienTai->MaKH ?? $khachHienTai->id ?? 'user') : 'guest';
 @endphp
 
 <div class="trang-chitiet-netviet bg-[#FAF7F0] min-h-screen pb-16">
@@ -124,7 +128,10 @@
                     <span class="nhan-chia-se">Chia sẻ</span>
                 </button>
                 <button type="button" id="btn-yeu-thich"
-                        class="bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition">
+                        data-exp-id="{{ $traiNghiem->MaTN }}"
+                        data-logged-in="{{ $daDangNhapKhach ? '1' : '0' }}"
+                        data-user-key="{{ $userKeyYeuThich }}"
+                        class="bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                     </svg>
@@ -525,11 +532,16 @@
                                             {{ $tt->danhMuc->TenDM }}
                                         </span>
                                     @endif
-                                    <span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 text-stone-500 flex items-center justify-center">
+                                    <button type="button"
+                                            data-similar-fav-id="{{ $tt->MaTN }}"
+                                            data-logged-in="{{ $daDangNhapKhach ? '1' : '0' }}"
+                                            data-user-key="{{ $userKeyYeuThich }}"
+                                            aria-label="Lưu trải nghiệm yêu thích"
+                                            class="btn-similar-fav absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 hover:bg-white text-stone-500 flex items-center justify-center transition cursor-pointer">
                                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                                         </svg>
-                                    </span>
+                                    </button>
                                 </div>
                                 <div class="p-3">
                                     <h3 class="font-bold text-stone-900 text-xs line-clamp-1 mb-1">{{ $tt->TenTN }}</h3>
@@ -618,5 +630,5 @@
 </div>
 @endguest
 
-<script src="{{ asset('js/chi-tiet-trai-nghiem.js') }}"></script>
+<script src="{{ asset('js/chi-tiet-trai-nghiem.js') }}?v={{ filemtime(public_path('js/chi-tiet-trai-nghiem.js')) }}"></script>
 @endsection

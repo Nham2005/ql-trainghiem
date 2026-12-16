@@ -3,11 +3,10 @@
 @section('title', 'Tin tức - Sự kiện - Nét Việt')
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/chi-tiet-tin-tuc.css') }}">
+<link rel="stylesheet" href="{{ asset('css/chi-tiet-tin-tuc.css') }}?v={{ filemtime(public_path('css/chi-tiet-tin-tuc.css')) }}">
 
 <div class="nv-news-page">
     <section class="nv-news-hero">
-        <div class="nv-news-hero-ring"></div>
         <div class="nv-news-hero-inner">
             <nav class="nv-news-breadcrumb">
                 <a href="{{ url('/') }}">Trang chủ</a>

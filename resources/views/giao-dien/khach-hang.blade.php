@@ -73,7 +73,7 @@
                 @endphp
 
                 <!-- Menu trên Máy tính -->
-                <nav id="nvMainNavbar" class="hidden md:flex items-center space-x-7 text-sm font-medium text-gray-700">
+                <nav id="nvMainNavbar" data-is-home="{{ $laTrangChu ? '1' : '0' }}" class="hidden md:flex items-center space-x-7 text-sm font-medium text-gray-700">
                     <a href="{{ route('home') }}"
                        data-nav-target="top"
                        class="{{ $navBaseClass }} {{ $laTrangChu ? $navActiveClass : $navNormalClass }}">
@@ -199,9 +199,9 @@
                 <div>
                     <h4 class="text-white font-semibold text-sm mb-4">Khám phá</h4>
                     <ul class="space-y-2 text-xs text-white/75">
-                        <li><a href="#trai-nghiem" class="hover:text-nv-gold">Trải nghiệm nổi bật</a></li>
-                        <li><a href="#vung-mien" class="hover:text-nv-gold">Điểm đến văn hóa</a></li>
-                        <li><a href="#tin-tuc" class="hover:text-nv-gold">Câu chuyện làng nghề</a></li>
+                        <li><a href="{{ $laTrangChu ? '#trai-nghiem' : route('home') . '#trai-nghiem' }}" data-footer-target="trai-nghiem" class="hover:text-nv-gold">Trải nghiệm nổi bật</a></li>
+                        <li><a href="{{ $laTrangChu ? '#vung-mien' : route('home') . '#vung-mien' }}" data-footer-target="vung-mien" class="hover:text-nv-gold">Điểm đến văn hóa</a></li>
+                        <li><a href="{{ $laTrangChu ? '#tin-tuc' : route('home') . '#tin-tuc' }}" data-footer-target="tin-tuc" class="hover:text-nv-gold">Câu chuyện làng nghề</a></li>
                     </ul>
                 </div>
                 <div>
@@ -368,7 +368,7 @@
     <script>
 document.addEventListener('DOMContentLoaded', function () {
     const navbar = document.getElementById('nvMainNavbar');
-    if (!navbar) return;
+    if (!navbar || navbar.dataset.isHome !== '1') return;
 
     const navItems = Array.from(navbar.querySelectorAll('.nv-nav-item'));
     const activeClasses = ['text-nv-red', 'font-semibold', 'border-nv-red'];
@@ -387,6 +387,15 @@ document.addEventListener('DOMContentLoaded', function () {
         .map(id => document.getElementById(id))
         .filter(Boolean);
 
+    function cuonDenMuc(targetKey) {
+        const targetEl = document.getElementById(targetKey);
+        if (!targetEl) return;
+        const offsetTop = targetEl.getBoundingClientRect().top + window.scrollY - 90;
+        window.scrollTo({ top: offsetTop, behavior: 'smooth' });
+        history.replaceState(null, '', '#' + targetKey);
+        setActiveItem(targetKey);
+    }
+
     // 1. Khi bấm vào mục trên trang chủ -> cuộn mượt & đổi màu đỏ ngay
     navItems.forEach(link => {
         link.addEventListener('click', function (e) {
@@ -395,23 +404,29 @@ document.addEventListener('DOMContentLoaded', function () {
             if (targetKey === 'top' && availableSections.length > 0) {
                 e.preventDefault();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
-                history.replaceState(null, '', window.location.pathname);
+                history.replaceState(null, '', window.location.pathname + window.location.search);
                 setActiveItem('top');
                 return;
             }
 
-            const targetEl = document.getElementById(targetKey);
-            if (targetEl && targetKey !== 'tin-tuc') {
+            if (targetKey !== 'tin-tuc' && document.getElementById(targetKey)) {
                 e.preventDefault();
-                const offsetTop = targetEl.getBoundingClientRect().top + window.scrollY - 90;
-                window.scrollTo({ top: offsetTop, behavior: 'smooth' });
-                history.replaceState(null, '', '#' + targetKey);
-                setActiveItem(targetKey);
+                cuonDenMuc(targetKey);
             }
         });
     });
 
-    // 2. Khi bấm từ trang Tin tức về trang chủ kèm #hash -> tô đỏ đúng mục đó
+    document.querySelectorAll('footer a[data-footer-target]').forEach(link => {
+        link.addEventListener('click', function (e) {
+            const targetKey = this.dataset.footerTarget;
+            if (document.getElementById(targetKey)) {
+                e.preventDefault();
+                cuonDenMuc(targetKey);
+            }
+        });
+    });
+
+    // 2. Khi bấm từ trang khác về trang chủ kèm #hash -> tô đỏ đúng mục đó
     if (window.location.hash) {
         const initialKey = window.location.hash.replace('#', '');
         if (document.getElementById(initialKey)) {

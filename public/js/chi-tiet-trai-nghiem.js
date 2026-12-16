@@ -93,16 +93,121 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 3. Nút Yêu thích
-    const btnYeuThich = document.getElementById("btn-yeu-thich");
-    if (btnYeuThich) {
-        btnYeuThich.addEventListener("click", function () {
-            const daThich = this.classList.toggle("text-[#9E1B1B]");
-            this.classList.toggle("border-[#9E1B1B]", daThich);
-            const svg = this.querySelector("svg");
-            if (svg) svg.setAttribute("fill", daThich ? "#9E1B1B" : "none");
+    // 3. Nút Yêu thích (đồng bộ với localStorage từ trang chủ)
+    function layKhoaYeuThich(userKey) {
+        return "nv_yeu_thich_" + (userKey || "guest");
+    }
+
+    function layDanhSachYeuThich(loggedIn, userKey) {
+        if (!loggedIn) return [];
+        try {
+            const ds = JSON.parse(
+                localStorage.getItem(layKhoaYeuThich(userKey)) || "[]",
+            );
+            return Array.isArray(ds) ? ds.map(String) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function luuDanhSachYeuThich(loggedIn, userKey, ids) {
+        if (!loggedIn) return;
+        localStorage.setItem(layKhoaYeuThich(userKey), JSON.stringify(ids));
+    }
+
+    function capNhatTrangThaiTim(btn, daThich, inactiveTextClass, toggleBorder) {
+        if (!btn) return;
+        btn.classList.toggle("text-[#9E1B1B]", daThich);
+        btn.classList.toggle(inactiveTextClass, !daThich);
+        if (toggleBorder) {
+            btn.classList.toggle("border-[#9E1B1B]", daThich);
+            btn.classList.toggle("border-stone-200", !daThich);
+        }
+        btn.setAttribute("aria-pressed", daThich ? "true" : "false");
+
+        const svg = btn.querySelector("svg");
+        if (svg) {
+            svg.setAttribute("fill", daThich ? "#9E1B1B" : "none");
+            svg.setAttribute("stroke", daThich ? "#9E1B1B" : "currentColor");
+        }
+    }
+
+    function dongBoTatCaNutYeuThich() {
+        const btnYeuThich = document.getElementById("btn-yeu-thich");
+        if (btnYeuThich) {
+            const expId = String(btnYeuThich.dataset.expId || "");
+            const loggedIn = btnYeuThich.dataset.loggedIn === "1";
+            const userKey = btnYeuThich.dataset.userKey || "guest";
+            const likedIds = layDanhSachYeuThich(loggedIn, userKey);
+            capNhatTrangThaiTim(
+                btnYeuThich,
+                expId !== "" && likedIds.includes(expId),
+                "text-stone-700",
+                true,
+            );
+        }
+
+        document.querySelectorAll(".btn-similar-fav").forEach((btn) => {
+            const expId = String(btn.dataset.similarFavId || "");
+            const loggedIn = btn.dataset.loggedIn === "1";
+            const userKey = btn.dataset.userKey || "guest";
+            const likedIds = layDanhSachYeuThich(loggedIn, userKey);
+            capNhatTrangThaiTim(
+                btn,
+                expId !== "" && likedIds.includes(expId),
+                "text-stone-500",
+                false,
+            );
         });
     }
+
+    function daoTrangThaiYeuThich(event, expId, loggedIn, userKey) {
+        if (
+            typeof window.yeuCauDangNhap === "function" &&
+            !window.yeuCauDangNhap(event, "lưu trải nghiệm yêu thích")
+        ) {
+            return;
+        }
+        if (!loggedIn || !expId) return;
+
+        let likedIds = layDanhSachYeuThich(loggedIn, userKey);
+        if (likedIds.includes(expId)) {
+            likedIds = likedIds.filter((item) => item !== expId);
+        } else {
+            likedIds.push(expId);
+        }
+
+        luuDanhSachYeuThich(loggedIn, userKey, likedIds);
+        dongBoTatCaNutYeuThich();
+    }
+
+    const btnYeuThich = document.getElementById("btn-yeu-thich");
+    if (btnYeuThich) {
+        btnYeuThich.addEventListener("click", function (e) {
+            daoTrangThaiYeuThich(
+                e,
+                String(this.dataset.expId || ""),
+                this.dataset.loggedIn === "1",
+                this.dataset.userKey || "guest",
+            );
+        });
+    }
+
+    document.querySelectorAll(".btn-similar-fav").forEach((btn) => {
+        btn.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            daoTrangThaiYeuThich(
+                e,
+                String(this.dataset.similarFavId || ""),
+                this.dataset.loggedIn === "1",
+                this.dataset.userKey || "guest",
+            );
+        });
+    });
+
+    dongBoTatCaNutYeuThich();
+    window.addEventListener("pageshow", dongBoTatCaNutYeuThich);
 
     // 4. Nút Xem thêm đánh giá
     const btnXemThemDG = document.getElementById("btn-xem-them-danh-gia");

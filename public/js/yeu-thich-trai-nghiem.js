@@ -85,4 +85,5 @@
     };
 
     document.addEventListener('DOMContentLoaded', sapXepVaCapNhatTim);
+    window.addEventListener('pageshow', sapXepVaCapNhatTim);
 })();
