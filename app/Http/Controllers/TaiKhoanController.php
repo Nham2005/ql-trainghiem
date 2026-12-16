@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class TaiKhoanController extends Controller
@@ -76,9 +75,7 @@ class TaiKhoanController extends Controller
             'SDT' => $laKhachHang
                 ? ['required', 'string', 'max:20']
                 : ['required', 'regex:/^0[0-9]{9}$/'],
-            'AnhDaiDien' => $laKhachHang
-                ? ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
-                : ['prohibited'],
+            'AnhDaiDien' => ['prohibited'], // hệ thống không lưu ảnh đại diện
             'Email' => $laKhachHang
                 ? ['prohibited']
                 : [
@@ -92,8 +89,6 @@ class TaiKhoanController extends Controller
             'HoTen.required' => 'Vui lòng nhập họ và tên.',
             'SDT.required'   => 'Vui lòng nhập số điện thoại.',
             'SDT.regex'      => 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng số 0.',
-            'AnhDaiDien.image' => 'File tải lên phải là hình ảnh.',
-            'AnhDaiDien.max' => 'Ảnh đại diện tối đa 2MB.',
             'Email.unique' => 'Email này đã được sử dụng.',
         ]);
 
@@ -102,15 +97,6 @@ class TaiKhoanController extends Controller
 
         if (!$laKhachHang) {
             $nguoiDung->Email = $data['Email'];
-        } elseif ($request->hasFile('AnhDaiDien')) {
-            if (!empty($nguoiDung->AnhDaiDien)) {
-                $oldPath = ltrim(str_replace(['public/', 'storage/'], '', $nguoiDung->AnhDaiDien), '/');
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
-            }
-
-            $nguoiDung->AnhDaiDien = $request->file('AnhDaiDien')->store('avatars', 'public');
         }
 
         $nguoiDung->save();

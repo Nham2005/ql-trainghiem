@@ -74,11 +74,11 @@
                 </div>
 
                 <form action="{{ route('taikhoan.hoso.update') }}"
-                      method="POST" enctype="multipart/form-data" class="mt-6">
+                      method="POST" class="mt-6">
                     @csrf
 
                     <div class="flex flex-col md:flex-row items-start gap-7">
-                        <!-- Avatar + Đổi ảnh -->
+                        <!-- Avatar (chữ cái đầu của họ tên) -->
                         <div class="flex flex-col items-center shrink-0 mx-auto md:mx-0">
                             <img id="avatar-preview"
                                  src="{{ $avatarUrl ?? '' }}"
@@ -89,12 +89,6 @@
                                  class="{{ $avatarUrl ? 'hidden' : 'flex' }} w-24 h-24 rounded-full bg-nv-red text-white font-bold text-3xl items-center justify-center shadow-sm">
                                 {{ $initials }}
                             </div>
-
-                            <label class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-stone-200 hover:border-stone-300 bg-white text-stone-700 text-xs font-medium cursor-pointer transition">
-                                <i class="fa-solid fa-camera text-stone-500"></i>
-                                <span>Đổi ảnh</span>
-                                <input type="file" name="AnhDaiDien" accept="image/*" class="hidden" onchange="xemTruocAnh(this)">
-                            </label>
                         </div>
 
                         <!-- Các trường thông tin -->
@@ -225,18 +219,4 @@
     </div>
 </div>
 
-<script>
-    function xemTruocAnh(input) {
-        if (!input.files || !input.files[0]) return;
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const img = document.getElementById('avatar-preview');
-            const initials = document.getElementById('avatar-initials');
-            img.src = e.target.result;
-            img.classList.remove('hidden');
-            if (initials) initials.classList.add('hidden');
-        };
-        reader.readAsDataURL(input.files[0]);
-    }
-</script>
 @endsection

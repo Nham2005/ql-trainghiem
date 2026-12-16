@@ -111,18 +111,18 @@ class XacThucController extends Controller
         $data = Cache::pull('dangky_khach_' . $token);
 
         if (!$data) {
-            return redirect('/dang-nhap')->with('loi', 'Liên kết xác nhận không hợp lệ hoặc đã hết hạn. Vui lòng đăng ký lại.');
+            return redirect('/dang-nhap')->withErrors(['email' => 'Liên kết xác nhận không hợp lệ hoặc đã hết hạn. Vui lòng đăng ký lại.']);
         }
 
         $daTonTai = KhachHang::where('Email', $data['Email'])->exists()
             || \App\Models\NhanVien::where('Email', $data['Email'])->exists();
 
         if ($daTonTai) {
-            return redirect('/dang-nhap')->with('thanh_cong', 'Email này đã được xác nhận trước đó. Bạn có thể đăng nhập ngay.');
+            return redirect('/dang-nhap')->with('status', 'Email này đã được xác nhận trước đó. Bạn có thể đăng nhập ngay.');
         }
 
         KhachHang::create($data);
 
-        return redirect('/dang-nhap')->with('thanh_cong', 'Xác nhận email thành công! Mời bạn đăng nhập.');
+        return redirect('/dang-nhap')->with('status', 'Xác nhận email thành công! Mời bạn đăng nhập.');
     }
 }

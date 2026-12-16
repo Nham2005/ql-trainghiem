@@ -271,6 +271,13 @@ class DatLichController extends Controller
     public function xacNhanQR($maDon)
     {
         $don = DonDatLich::where('MaKH', Auth::guard('web')->id())->where('MaDon', $maDon)->firstOrFail();
+
+        // Chỉ xác nhận cho đơn đang chờ thanh toán (không cho đơn đã hủy, đã hoàn tiền...)
+        if ($don->TrangThai !== 'Chờ thanh toán') {
+            return redirect()->route('khachhang.dondat')
+                ->with('loi', 'Đơn ' . $don->MaVe . ' không ở trạng thái chờ thanh toán nên không thể xác nhận.');
+        }
+
         $don->TrangThai = 'Đã thanh toán';
         $don->ThoiGianTT = now();
         $don->save();
@@ -288,7 +295,8 @@ class DatLichController extends Controller
             'lich.hoatDong.diaDiem',
             'lich.huongDanVien',
             'khachHang',
-        ])->where('MaDon', $maDon)->firstOrFail();
+        ])->where('MaKH', Auth::guard('web')->id()) // chỉ xem được vé của chính mình
+          ->where('MaDon', $maDon)->firstOrFail();
 
         self::capNhatVeHetHieuLuc($don);
 
@@ -377,6 +385,17 @@ class DatLichController extends Controller
         $maTN = $don->lich?->MaTN;
         if (!$maTN) {
             return back()->with('loi', 'Không tìm thấy thông tin hoạt động trải nghiệm.');
+        }
+
+        // Mỗi lần tham gia chỉ đánh giá một lần: bảng DANH_GIA không có MaDon nên coi là trùng
+        // nếu khách đã đánh giá hoạt động này sau thời điểm check-in của đơn
+        $mocDanhGia = $don->TGCheckin ?? $don->lich?->NgayDienRa;
+        $daDanhGia = DanhGia::where('MaKH', $kh->MaKH)
+            ->where('MaTN', $maTN)
+            ->when($mocDanhGia, fn ($q) => $q->where('TGDanhGia', '>=', $mocDanhGia))
+            ->exists();
+        if ($daDanhGia) {
+            return back()->with('loi', 'Bạn đã gửi đánh giá cho lần tham gia này rồi.');
         }
 
         DanhGia::create([

@@ -147,6 +147,10 @@ class KhachHangController extends Controller
         $kh = $this->getKhachHang();
         $don = DonDatLich::with('lich')->where('MaKH', $kh->MaKH)->where('MaDon', $maDon)->firstOrFail();
 
+        if (!in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'], true)) {
+            return back()->with('loi', 'Đơn ở trạng thái "' . $don->TrangThai . '" nên không thể đổi lịch.');
+        }
+
         $request->validate([
             'MaLichMoi' => 'required|exists:lich_trai_nghiem,MaLich',
         ], [
@@ -165,6 +169,14 @@ class KhachHangController extends Controller
         $lichMoi->syncAvailabilityStatus();
         if (in_array($lichMoi->TrangThai, ['Đã hủy', 'Đã dời'], true)) {
             return back()->with('loi', 'Ca mới không còn nhận đổi lịch.');
+        }
+
+        // Ca mới phải cùng hoạt động, khác ca hiện tại và cũng còn ít nhất 2 ngày nữa mới diễn ra
+        if ((int) $lichMoi->MaTN !== (int) $lichCu?->MaTN || (int) $lichMoi->MaLich === (int) $lichCu?->MaLich) {
+            return back()->with('loi', 'Chỉ được đổi sang một ca khác của cùng hoạt động trải nghiệm.');
+        }
+        if (Carbon::now()->diffInDays(Carbon::parse($lichMoi->NgayDienRa), false) < 2) {
+            return back()->with('loi', 'Ca mới phải diễn ra sau thời điểm hiện tại ít nhất 2 ngày.');
         }
 
         $soKhachCuaDon = $don->SLNguoiLon + $don->SLTreEm;
@@ -195,6 +207,11 @@ class KhachHangController extends Controller
         ], [
             'LyDoHuy.required' => 'Vui lòng chọn lý do hủy lịch.',
         ]);
+
+        // Chỉ hủy được đơn còn hiệu lực (chưa hủy, chưa hoàn tiền, chưa check-in...)
+        if (!in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'], true)) {
+            return back()->with('loi', 'Đơn ở trạng thái "' . $don->TrangThai . '" nên không thể hủy.');
+        }
 
         // 1. Kiểm tra trước ngày diễn ra ít nhất 2 ngày (48 giờ)
         $ngayDienRa = Carbon::parse($don->lich->NgayDienRa);

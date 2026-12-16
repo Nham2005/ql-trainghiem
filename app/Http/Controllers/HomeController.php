@@ -35,6 +35,15 @@ class HomeController extends Controller
             });
         }
 
+        // Lọc theo ngày: chỉ lấy hoạt động có ca tổ chức (chưa hủy / dời) vào đúng ngày khách chọn
+        $ngay = $request->query('ngay');
+        if (is_string($ngay) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $ngay) && strtotime($ngay) !== false) {
+            $query->whereHas('lichs', function ($q) use ($ngay) {
+                $q->whereDate('NgayDienRa', $ngay)
+                  ->whereNotIn('TrangThai', ['Đã hủy', 'Đã dời']);
+            });
+        }
+
         $traiNghiems = $query->take(8)->get();
 
         // 3. Lấy 5 địa điểm / vùng miền kèm đếm số hoạt động
