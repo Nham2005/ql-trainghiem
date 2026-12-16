@@ -28,7 +28,7 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('dashboards.customer', [
+        return view('trang-tong-quan.khach-hang', [
             'name' => $customer->HoTen,
             'role' => 'Khách hàng',
             'roleKey' => 'customer',
@@ -53,7 +53,13 @@ class DashboardController extends Controller
             default => 'employee',
         };
 
-        return view("dashboards.{$roleKey}", [
+        $tenTrangTongQuan = match ($roleKey) {
+            'admin' => 'quan-tri-vien',
+            'manager' => 'quan-ly',
+            default => 'nhan-vien',
+        };
+
+        return view("trang-tong-quan.{$tenTrangTongQuan}", [
             'name' => $staff->HoTen,
             'role' => $staff->vaiTro?->TenVT ?? 'Nhân sự nội bộ',
             'roleKey' => $roleKey,

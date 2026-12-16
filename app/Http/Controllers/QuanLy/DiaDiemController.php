@@ -33,7 +33,7 @@ class DiaDiemController extends Controller
             ->orderBy('TenTinh')
             ->pluck('TenTinh');
 
-        return view('quanly.dia-diem.index', [
+        return view('quan-ly.dia-diem.danh-sach', [
             'diaDiems' => $diaDiems,
             'tongSo'   => DiaDiem::count(),
             'dsTinh'   => $dsTinh,
@@ -42,7 +42,7 @@ class DiaDiemController extends Controller
 
     public function create()
     {
-        return view('quanly.dia-diem.form', ['diaDiem' => null]);
+        return view('quan-ly.dia-diem.bieu-mau', ['diaDiem' => null]);
     }
 
     public function store(Request $request)
@@ -73,7 +73,7 @@ class DiaDiemController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.dia-diem.show', [
+        return view('quan-ly.dia-diem.chi-tiet', [
             'diaDiem'   => $diaDiem->loadCount('hoatDongs'),
             'hoatDongs' => $hoatDongs,
         ]);
@@ -81,7 +81,7 @@ class DiaDiemController extends Controller
 
     public function edit(DiaDiem $diaDiem)
     {
-        return view('quanly.dia-diem.form', compact('diaDiem'));
+        return view('quan-ly.dia-diem.bieu-mau', compact('diaDiem'));
     }
 
     public function update(Request $request, DiaDiem $diaDiem)

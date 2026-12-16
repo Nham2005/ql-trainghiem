@@ -4,9 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 use App\Models\DanhGia;
 use App\Models\DonDatLich;
@@ -45,7 +43,7 @@ class KhachHangController extends Controller
     ->count();
     $soDanhGiaDaViet = DanhGia::where('MaKH', $kh->MaKH)->count();
 
-    return view('client.account.profile', [
+    return view('khach-hang.tai-khoan.ho-so', [
         'nguoiDung'       => $kh,
         'khachHang'       => $kh,
         'soLuotDatLich'   => $soLuotDatLich,
@@ -53,78 +51,6 @@ class KhachHangController extends Controller
         'soDanhGiaDaViet' => $soDanhGiaDaViet,
     ]);
 }
-
-    public function capNhatHoSo(Request $request)
-    {
-        $kh = Auth::guard('web')->user();
-
-        $request->validate([
-            'HoTen'      => 'required|string|max:150',
-            'SDT'        => 'required|string|max:20',
-            'AnhDaiDien' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-        ], [
-            'HoTen.required' => 'Vui lòng nhập họ và tên.',
-            'SDT.required'   => 'Vui lòng nhập số điện thoại.',
-            'AnhDaiDien.image' => 'File tải lên phải là hình ảnh.',
-            'AnhDaiDien.max'   => 'Ảnh đại diện tối đa 2MB.',
-        ]);
-
-        $kh->HoTen = trim($request->HoTen);
-        $kh->SDT = trim($request->SDT);
-
-        if ($request->hasFile('AnhDaiDien')) {
-            if (!empty($kh->AnhDaiDien)) {
-                $oldPath = ltrim(str_replace(['public/', 'storage/'], '', $kh->AnhDaiDien), '/');
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
-            }
-
-            $path = $request->file('AnhDaiDien')->store('avatars', 'public');
-            $kh->AnhDaiDien = $path;
-        }
-
-        $kh->save();
-
-        return back()->with('thanh_cong', 'Đã lưu thay đổi hồ sơ cá nhân.');
-    }
-
-   public function doiMatKhau(Request $request)
-    {
-        $kh = Auth::guard('web')->user();
-
-        $request->validate([
-            'MatKhauHienTai' => 'required|string',
-            'MatKhauMoi'     => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/', 'confirmed'],
-        ], [
-            'MatKhauHienTai.required' => 'Vui lòng nhập mật khẩu hiện tại.',
-            'MatKhauMoi.required'     => 'Vui lòng nhập mật khẩu mới.',
-            'MatKhauMoi.min'          => 'Mật khẩu tối thiểu 8 ký tự.',
-            'MatKhauMoi.regex'        => 'Mật khẩu phải gồm cả chữ và số.',
-            'MatKhauMoi.confirmed'    => 'Nhập lại mật khẩu mới không khớp.',
-        ]);
-
-        // Hỗ trợ cả cột MatKhau hoặc password tùy model KhachHang
-        $matKhauHienTaiDb = $kh->MatKhau ?? $kh->password ?? '';
-        if (!Hash::check($request->MatKhauHienTai, $matKhauHienTaiDb)) {
-            return back()->withInput()->with('loi', 'Mật khẩu hiện tại không chính xác.');
-        }
-
-        // Chặn mật khẩu mới trùng với mật khẩu hiện tại
-        if (Hash::check($request->MatKhauMoi, $matKhauHienTaiDb)) {
-            return back()->withInput()->with('loi', 'Mật khẩu mới không được trùng với mật khẩu hiện tại.');
-        }
-
-        $matKhauHash = Hash::make($request->MatKhauMoi);
-        if (array_key_exists('MatKhau', $kh->getAttributes())) {
-            $kh->MatKhau = $matKhauHash;
-        } else {
-            $kh->password = $matKhauHash;
-        }
-        $kh->save();
-
-        return back()->with('thanh_cong', 'Đã cập nhật mật khẩu thành công.');
-    }
 
     public function danhSachDanhGia()
     {
@@ -135,7 +61,7 @@ class KhachHangController extends Controller
             ->orderByDesc('TGDanhGia')
             ->get();
 
-        return view('client.account.reviews', compact('danhSachDanhGia'));
+        return view('khach-hang.tai-khoan.danh-gia', compact('danhSachDanhGia'));
     }
 
     // ================= 2. QUẢN LÝ "ĐƠN ĐẶT LỊCH CỦA TÔI" =================
@@ -213,7 +139,7 @@ class KhachHangController extends Controller
             }
         }
 
-        return view('client.account.bookings', compact(
+        return view('khach-hang.tai-khoan.lich-da-dat', compact(
             'kh', 'danhSachDon', 'trangThai', 'tuKhoa',
             'demTatCa', 'demChoTT', 'demSapDienRa', 'demDaThamGia', 'demDaHuy',
             'lichThayThe'
@@ -306,7 +232,7 @@ class KhachHangController extends Controller
             ->orderBy('ThoiGian', 'asc')
             ->get();
 
-        return view('client.account.support', compact('kh', 'lichSuTinNhan'));
+        return view('khach-hang.tai-khoan.ho-tro', compact('kh', 'lichSuTinNhan'));
     }
 
    public function guiTinNhan(Request $request)

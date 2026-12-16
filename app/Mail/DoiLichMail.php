@@ -30,7 +30,7 @@ class DoiLichMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.doi-lich',
+            view: 'thu-dien-tu.doi-lich',
         );
     }
 }

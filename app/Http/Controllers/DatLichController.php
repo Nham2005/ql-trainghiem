@@ -43,7 +43,7 @@ class DatLichController extends Controller
         // Nhận đúng tham số MaLich từ trang chi tiết truyền sang
         $maLichChon = $request->get('MaLich', $request->get('ma_lich'));
 
-        return view('client.dat_lich', compact('traiNghiem', 'cacLich', 'dsKhuyenMai', 'maLichChon'));
+        return view('khach-hang.dat-lich', compact('traiNghiem', 'cacLich', 'dsKhuyenMai', 'maLichChon'));
     }
 
     // Xử lý lưu đơn đặt lịch + áp dụng mã khuyến mãi
@@ -164,7 +164,7 @@ class DatLichController extends Controller
             ->where('MaDon', $maDon)
             ->firstOrFail();
 
-        return view('client.thanh_toan', compact('don'));
+        return view('khach-hang.thanh-toan', compact('don'));
     }
 
     // Tạo URL chuyển hướng sang cổng thanh toán thật VNPay Sandbox
@@ -272,7 +272,7 @@ class DatLichController extends Controller
 
         self::capNhatVeHetHieuLuc($don);
 
-        return view('client.ve_thanh_cong', compact('don'));
+        return view('khach-hang.ve-thanh-cong', compact('don'));
     }
 
     
@@ -292,7 +292,7 @@ class DatLichController extends Controller
         }
 
         try {
-            \Illuminate\Support\Facades\Mail::send('client.gui_ve_qua_mail', ['don' => $don], function ($message) use ($emailNhan, $don) {
+            \Illuminate\Support\Facades\Mail::send('khach-hang.gui-ve-qua-email', ['don' => $don], function ($message) use ($emailNhan, $don) {
                 $message->to($emailNhan)
                     ->subject('[Nét Việt] Vé điện tử trải nghiệm - ' . $don->MaVe);
             });
@@ -319,7 +319,7 @@ class DatLichController extends Controller
         }
 
        try {
-            \Illuminate\Support\Facades\Mail::send('client.gui_ve_qua_mail', ['don' => $don], function ($message) use ($emailNhan, $don) {
+            \Illuminate\Support\Facades\Mail::send('khach-hang.gui-ve-qua-email', ['don' => $don], function ($message) use ($emailNhan, $don) {
                 $message->to($emailNhan)
                     ->subject('[Nét Việt] Vé điện tử trải nghiệm - ' . $don->MaVe);
             });

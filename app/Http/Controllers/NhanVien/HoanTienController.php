@@ -76,7 +76,7 @@ class HoanTienController extends Controller
             })->count(),
         ];
 
-        return view('nhanvien.hoan-tien.index', [
+        return view('nhan-vien.hoan-tien.danh-sach', [
             'donDatLichs' => $donDatLichs,
             'trangThai'   => $trangThai,
             'tuKhoa'      => $tuKhoa,
@@ -93,7 +93,7 @@ class HoanTienController extends Controller
         $don = DonDatLich::with(['khachHang', 'lich.hoatDong', 'khuyenMai', 'hoanTien.nhanVien'])
             ->findOrFail($id);
 
-        return view('nhanvien.hoan-tien.show', [
+        return view('nhan-vien.hoan-tien.chi-tiet', [
             'don' => $don,
         ]);
     }

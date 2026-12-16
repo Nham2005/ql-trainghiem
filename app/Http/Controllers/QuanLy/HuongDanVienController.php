@@ -37,7 +37,7 @@ class HuongDanVienController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.huong-dan-vien.index', [
+        return view('quan-ly.huong-dan-vien.danh-sach', [
             'huongDanViens' => $huongDanViens,
             'tongSo'        => HuongDanVien::count(),
             'soDangHD'      => HuongDanVien::where('TrangThai', self::DANG_HOAT_DONG)->count(),
@@ -48,7 +48,7 @@ class HuongDanVienController extends Controller
     // Form thêm mới
     public function create()
     {
-        return view('quanly.huong-dan-vien.form', ['huongDanVien' => null]);
+        return view('quan-ly.huong-dan-vien.bieu-mau', ['huongDanVien' => null]);
     }
 
     // Lưu HDV mới
@@ -80,13 +80,13 @@ class HuongDanVienController extends Controller
             ->orderBy('GioBD')
             ->get();
 
-        return view('quanly.huong-dan-vien.show', compact('huongDanVien', 'caSapToi'));
+        return view('quan-ly.huong-dan-vien.chi-tiet', compact('huongDanVien', 'caSapToi'));
     }
 
     // Form sửa
     public function edit(HuongDanVien $huongDanVien)
     {
-        return view('quanly.huong-dan-vien.form', compact('huongDanVien'));
+        return view('quan-ly.huong-dan-vien.bieu-mau', compact('huongDanVien'));
     }
 
     // Cập nhật HDV

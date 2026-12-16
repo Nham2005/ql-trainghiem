@@ -36,7 +36,7 @@ class AuthenticatedSessionController extends Controller
             return $this->redirectStaff(Auth::guard('staff')->user());
         }
 
-        return view('taikhoan.login');
+        return view('tai-khoan.dang-nhap');
     }
 
     public function store(Request $request): RedirectResponse

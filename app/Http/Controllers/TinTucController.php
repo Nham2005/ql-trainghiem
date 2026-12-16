@@ -41,7 +41,7 @@ class TinTucController extends Controller
 
         $danhSachTin = $query->paginate(6)->withQueryString();
 
-        return view('client.tintuc.index', compact(
+        return view('khach-hang.tin-tuc.danh-sach', compact(
             'danhSachTin',
             'baiNoiBat',
             'danhSachDanhMuc',
@@ -81,6 +81,6 @@ class TinTucController extends Controller
             $tinLienQuan = $tinLienQuan->concat($tinBoSung);
         }
 
-        return view('client.tintuc.chitiet', compact('tinTuc', 'tinLienQuan'));
+        return view('khach-hang.tin-tuc.chi-tiet', compact('tinTuc', 'tinLienQuan'));
     }
 }

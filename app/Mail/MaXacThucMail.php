@@ -30,7 +30,7 @@ class MaXacThucMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.ma-xac-thuc',
+            view: 'thu-dien-tu.ma-xac-thuc',
         );
     }
 }

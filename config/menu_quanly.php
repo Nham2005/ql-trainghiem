@@ -1,6 +1,6 @@
 <?php
 
-// MENU BÊN TRÁI CỦA KHU QUẢN LÝ (layouts/quanly.blade.php đọc file này)
+// MENU BÊN TRÁI CỦA KHU QUẢN LÝ (giao-dien/quan-ly.blade.php đọc file này)
 // Gồm đủ 8 chức năng của Quản lý trong báo cáo nhóm:
 //   1. Theo dõi báo cáo và thống kê         -> Báo cáo thống kê
 //   2. DM trải nghiệm, xem chi tiết         -> Trải nghiệm > Hoạt động trải nghiệm

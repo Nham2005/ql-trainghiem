@@ -198,4 +198,61 @@ class AdminTaiKhoanTest extends TestCase
             ->assertSee('Vai trò & phân quyền')
             ->assertSee('Ma trận phân quyền');
     }
+
+    public function test_all_four_roles_can_update_their_own_profile_through_the_shared_endpoint(): void
+    {
+        $managerRole = VaiTro::create(['MaVT' => 2, 'TenVT' => 'Quản lý']);
+        $employee = NhanVien::create([
+            'MaNV' => 2,
+            'HoTen' => 'Nhan Vien',
+            'MatKhau' => Hash::make('password123'),
+            'Email' => 'employee@example.com',
+            'SDT' => '0900000002',
+            'TrangThai' => 'Hoạt động',
+            'MaVT' => $this->employeeRole->MaVT,
+        ]);
+        $manager = NhanVien::create([
+            'MaNV' => 3,
+            'HoTen' => 'Quan Ly',
+            'MatKhau' => Hash::make('password123'),
+            'Email' => 'manager@example.com',
+            'SDT' => '0900000003',
+            'TrangThai' => 'Hoạt động',
+            'MaVT' => $managerRole->MaVT,
+        ]);
+        $customer = KhachHang::create([
+            'MaKH' => 10,
+            'HoTen' => 'Khach Hang',
+            'Email' => 'customer@example.com',
+            'MatKhau' => Hash::make('password123'),
+            'SDT' => '0900000010',
+            'TrangThai' => 'Hoạt động',
+        ]);
+
+        foreach ([$this->admin, $manager, $employee] as $staff) {
+            $this->actingAs($staff, 'staff')
+                ->post(route('taikhoan.hoso.update'), [
+                    'HoTen' => 'Ten da cap nhat',
+                    'Email' => $staff->Email,
+                    'SDT' => '0912345678',
+                ])
+                ->assertRedirect();
+
+            $this->assertSame('Ten da cap nhat', $staff->fresh()->HoTen);
+        }
+
+        $this->actingAs($customer, 'web')
+            ->get(route('taikhoan.hoso'))
+            ->assertRedirect(route('khachhang.hoso'));
+
+        $this->actingAs($customer, 'web')
+            ->post(route('taikhoan.hoso.update'), [
+                'HoTen' => 'Khach da cap nhat',
+                'SDT' => '0987654321',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('Khach da cap nhat', $customer->fresh()->HoTen);
+        $this->assertSame('0987654321', $customer->fresh()->SDT);
+    }
 }

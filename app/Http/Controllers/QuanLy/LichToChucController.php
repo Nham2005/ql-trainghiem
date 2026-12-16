@@ -54,7 +54,7 @@ class LichToChucController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('quanly.lich-to-chuc.index', [
+        return view('quan-ly.lich-to-chuc.danh-sach', [
             'lichs'      => $lichs,
             'tongSo'     => LichTraiNghiem::count(),
             'soConCho'   => LichTraiNghiem::where('TrangThai', 'Còn chỗ')->count(),
@@ -68,7 +68,7 @@ class LichToChucController extends Controller
     // Form thêm mới
     public function create()
     {
-        return view('quanly.lich-to-chuc.form', [
+        return view('quan-ly.lich-to-chuc.bieu-mau', [
             'lich'        => null,
             'hoatDongs'   => HDTraiNghiem::where('TrangThai', 'Đang mở')->orderBy('TenTN')->get(),
             'huongDanViens' => HuongDanVien::where('TrangThai', 'Đang hoạt động')->orderBy('TenHDV')->get(),
@@ -98,7 +98,7 @@ class LichToChucController extends Controller
             ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
             ->sum(fn ($d) => $d->SLNguoiLon + $d->SLTreEm);
 
-        return view('quanly.lich-to-chuc.show', compact('lich', 'daDat'));
+        return view('quan-ly.lich-to-chuc.chi-tiet', compact('lich', 'daDat'));
     }
 
     // Form sửa
@@ -111,7 +111,7 @@ class LichToChucController extends Controller
                 ->with('toast_loi', "Không thể sửa lịch #{$lich->MaLich} vì đã diễn ra.");
         }
 
-        return view('quanly.lich-to-chuc.form', [
+        return view('quan-ly.lich-to-chuc.bieu-mau', [
             'lich'          => $lich,
             'hoatDongs'     => HDTraiNghiem::where('TrangThai', 'Đang mở')->orderBy('TenTN')->get(),
             'huongDanViens' => HuongDanVien::where('TrangThai', 'Đang hoạt động')->orderBy('TenHDV')->get(),
@@ -207,7 +207,7 @@ class LichToChucController extends Controller
             ];
         })->keyBy('id');
 
-        return view('quanly.lich-to-chuc.calendar', [
+        return view('quan-ly.lich-to-chuc.lich-theo-thang', [
             'lichs'         => $lichs,
             'lichsJson'     => $lichsJson,
             'thang'         => $thang,
@@ -255,7 +255,7 @@ class LichToChucController extends Controller
                 return ($l->SoChoToiDa - $daDat) >= $soKhachHienCo;
             });
 
-        return view('quanly.lich-to-chuc.doi-lich', compact('lich', 'lichThayThe', 'soKhachHienCo'));
+        return view('quan-ly.lich-to-chuc.doi-lich', compact('lich', 'lichThayThe', 'soKhachHienCo'));
     }
 
     // Xử lý dời lịch

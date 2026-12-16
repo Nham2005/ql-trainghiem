@@ -40,7 +40,7 @@ class DanhGiaController extends Controller
             'an'        => DanhGia::where('TrangThai', 'Ẩn')->count(),
         ];
 
-        return view('nhanvien.danh-gia.index', [
+        return view('nhan-vien.danh-gia', [
             'danhGias'  => $danhGias,
             'trangThai' => $trangThai,
             'sapXep'    => $sapXep,

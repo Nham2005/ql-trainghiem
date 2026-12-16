@@ -17,7 +17,7 @@ class DanhMucTraiNghiemController extends Controller
     // Danh sách + form thêm mới
     public function index(Request $request)
     {
-        return view('quanly.danh-muc-trai-nghiem.index', [
+        return view('quan-ly.danh-muc-trai-nghiem.danh-sach', [
             'danhMucs' => $this->danhSach($request),
             'danhMuc'  => null,
         ]);
@@ -45,7 +45,7 @@ class DanhMucTraiNghiemController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.danh-muc-trai-nghiem.show', [
+        return view('quan-ly.danh-muc-trai-nghiem.chi-tiet', [
             'danhMuc'     => $danhMuc->loadCount('hoatDongs'),
             'hoatDongs'   => $hoatDongs,
             'danhMucKhac' => DMTraiNghiem::where('MaDM', '!=', $danhMuc->MaDM)->orderBy('TenDM')->get(),
@@ -55,7 +55,7 @@ class DanhMucTraiNghiemController extends Controller
     // Danh sách + form sửa (Route Model Binding theo MaDM)
     public function edit(Request $request, DMTraiNghiem $danhMuc)
     {
-        return view('quanly.danh-muc-trai-nghiem.index', [
+        return view('quan-ly.danh-muc-trai-nghiem.danh-sach', [
             'danhMucs' => $this->danhSach($request),
             'danhMuc'  => $danhMuc,
         ]);

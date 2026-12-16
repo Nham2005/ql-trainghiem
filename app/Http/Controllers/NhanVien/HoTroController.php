@@ -107,7 +107,7 @@ class HoTroController extends Controller
             ]
         );
 
-        return view('nhanvien.ho-tro.index', [
+        return view('nhan-vien.ho-tro.danh-sach', [
             'hoiThoais' => $hoiThoais,
             'loc'       => $loc,
             'tuKhoa'    => $tuKhoa,
@@ -140,7 +140,7 @@ class HoTroController extends Controller
             ->orderByDesc('MaDon')
             ->get();
 
-        return view('nhanvien.ho-tro.show', [
+        return view('nhan-vien.ho-tro.chi-tiet', [
             'khachHang'   => $khachHang,
             'tinNhans'    => $tinNhans,
             'donDatLichs' => $donDatLichs,

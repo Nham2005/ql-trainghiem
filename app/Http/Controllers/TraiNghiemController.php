@@ -104,7 +104,7 @@ class TraiNghiemController extends Controller
             ];
         })->values();
 
-        return view('client.chitiet_trainghiem', compact(
+        return view('khach-hang.chi-tiet-trai-nghiem', compact(
             'traiNghiem',
             'tatCaLich',
             'ngayMacDinh',

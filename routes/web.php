@@ -74,8 +74,6 @@ Route::middleware('auth:web')->group(function (): void {
     // Các chức năng quản lý của Khách hàng
     Route::prefix('khach-hang')->group(function (): void {
        Route::get('/ho-so', [KhachHangController::class, 'hoSo'])->name('khachhang.hoso');
-        Route::put('/ho-so', [KhachHangController::class, 'capNhatHoSo'])->name('khachhang.hoso.capnhat');
-        Route::put('/doi-mat-khau', [KhachHangController::class, 'doiMatKhau'])->name('khachhang.matkhau.capnhat');
         Route::get('/lich-da-dat', [KhachHangController::class, 'donDatLich'])->name('khachhang.dondat');
         Route::post('/doi-lich/{maDon}', [KhachHangController::class, 'doiLich'])->name('khachhang.doilich');
         Route::post('/huy-lich/{maDon}', [KhachHangController::class, 'huyLich'])->name('khachhang.huylich');
@@ -166,10 +164,10 @@ Route::prefix('noi-bo')->middleware('auth:staff')->group(function (): void {
     Route::get('/admin/vai-tro', [\App\Http\Controllers\QuanLy\TaiKhoanNoiBoController::class, 'vaiTro'])
         ->middleware(EnsureUserRole::class . ':admin')
         ->name('admin.vai-tro.index');
-    Route::get('/admin/ho-so', [\App\Http\Controllers\QuanLy\TaiKhoanNoiBoController::class, 'hoSoCaNhan'])
+    Route::get('/admin/ho-so', [TaiKhoanController::class, 'hienThiHoSo'])
         ->middleware(EnsureUserRole::class . ':admin')
         ->name('admin.ho-so');
-    Route::put('/admin/ho-so', [\App\Http\Controllers\QuanLy\TaiKhoanNoiBoController::class, 'capNhatHoSoCaNhan'])
+    Route::put('/admin/ho-so', [TaiKhoanController::class, 'capNhatHoSo'])
         ->middleware(EnsureUserRole::class . ':admin')
         ->name('admin.ho-so.update');
     Route::prefix('admin/khach-hang')->name('admin.khach-hang.')->middleware(EnsureUserRole::class . ':admin')->controller(KhachHangQuanTriController::class)->group(function (): void {
@@ -253,7 +251,7 @@ Route::prefix('noi-bo/quan-ly')
             ->name('bao-cao.xuat-csv');
 
         // Tài liệu hướng dẫn quản trị
-        Route::view('huong-dan', 'quanly.huong-dan')->name('huong-dan');
+        Route::view('huong-dan', 'quan-ly.tai-lieu-huong-dan')->name('huong-dan');
     });
     // 6. KHU VỰC NHÂN VIÊN (chỉ tài khoản có vai trò Nhân viên)
 Route::prefix('noi-bo/nhan-vien')

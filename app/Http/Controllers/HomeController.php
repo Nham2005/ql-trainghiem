@@ -61,7 +61,7 @@ class HomeController extends Controller
             ->orderBy('NgayKT')
             ->first();
 
-        return view('client.home', compact(
+        return view('khach-hang.trang-chu', compact(
             'danhMucs',
             'traiNghiems',
             'diaDiems',
@@ -124,7 +124,7 @@ class HomeController extends Controller
         $traiNghiemTuongTus = $traiNghiemTuongTus->merge($boSung);
     }
 
-    return view('client.chitiet_trainghiem', compact(
+    return view('khach-hang.chi-tiet-trai-nghiem', compact(
         'traiNghiem',
         'lichTrinhs',
         'huongDanViens',

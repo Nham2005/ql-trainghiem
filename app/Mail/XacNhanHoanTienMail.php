@@ -32,7 +32,7 @@ class XacNhanHoanTienMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.xac-nhan-hoan-tien',
+            view: 'thu-dien-tu.xac-nhan-hoan-tien',
         );
     }
 

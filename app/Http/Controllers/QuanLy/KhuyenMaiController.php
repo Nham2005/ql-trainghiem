@@ -48,7 +48,7 @@ class KhuyenMaiController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.khuyen-mai.index', [
+        return view('quan-ly.khuyen-mai.danh-sach', [
             'khuyenMais' => $khuyenMais,
             'soDangApDung' => KhuyenMai::where('TrangThai', self::DANG_AP_DUNG)->where('NgayBD', '<=', now())->count(),
             'soSapDienRa'  => KhuyenMai::where('TrangThai', self::DANG_AP_DUNG)->where('NgayBD', '>', now())->count(),
@@ -60,7 +60,7 @@ class KhuyenMaiController extends Controller
     // Form thêm mới
     public function create()
     {
-        return view('quanly.khuyen-mai.form', ['khuyenMai' => null]);
+        return view('quan-ly.khuyen-mai.bieu-mau', ['khuyenMai' => null]);
     }
 
     // Lưu khuyến mãi mới
@@ -97,7 +97,7 @@ class KhuyenMaiController extends Controller
             ->orderByDesc('ThoiGianDat')
             ->paginate(10);
 
-        return view('quanly.khuyen-mai.show', compact('khuyenMai', 'thongKe', 'donHangs'));
+        return view('quan-ly.khuyen-mai.chi-tiet', compact('khuyenMai', 'thongKe', 'donHangs'));
     }
 
     // Form sửa
@@ -105,7 +105,7 @@ class KhuyenMaiController extends Controller
     {
         $khuyenMai->loadCount('donDatLichs');
 
-        return view('quanly.khuyen-mai.form', compact('khuyenMai'));
+        return view('quan-ly.khuyen-mai.bieu-mau', compact('khuyenMai'));
     }
 
     // Cập nhật khuyến mãi

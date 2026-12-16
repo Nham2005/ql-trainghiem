@@ -24,7 +24,7 @@ class KhachHangQuanTriController extends Controller
             ->orWhere('SDT', 'like', "%{$tuKhoa}%")))
             ->when($request->filled('trang_thai'), fn ($q) => $q->where('TrangThai', $request->query('trang_thai')));
 
-        return view('admin.khach-hang.index', array_merge($this->adminLayoutData(), [
+        return view('quan-tri.khach-hang.danh-sach', array_merge($this->adminLayoutData(), [
             'khachHangs' => $query->orderBy('MaKH')->paginate(12)->withQueryString(),
             'tongSo' => KhachHang::count(),
             'soHoatDong' => KhachHang::where('TrangThai', self::HOAT_DONG)->count(),
@@ -37,14 +37,14 @@ class KhachHangQuanTriController extends Controller
         $khachHang->loadCount('donDatLichs');
         $khachHang->load(['donDatLichs' => fn ($query) => $query->latest('ThoiGianDat')->limit(10)]);
 
-        return view('admin.khach-hang.show', array_merge($this->adminLayoutData(), [
+        return view('quan-tri.khach-hang.chi-tiet', array_merge($this->adminLayoutData(), [
             'khachHang' => $khachHang,
         ]));
     }
 
     public function edit(KhachHang $khachHang)
     {
-        return view('admin.khach-hang.form', array_merge($this->adminLayoutData(), [
+        return view('quan-tri.khach-hang.bieu-mau', array_merge($this->adminLayoutData(), [
             'khachHang' => $khachHang,
         ]));
     }

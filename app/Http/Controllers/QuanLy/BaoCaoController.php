@@ -125,7 +125,7 @@ class BaoCaoController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('quanly.bao-cao.index', [
+        return view('quan-ly.bao-cao', [
             'tu'             => $tu,
             'den'            => $den,
             // Thẻ

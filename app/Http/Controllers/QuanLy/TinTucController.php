@@ -29,7 +29,7 @@ class TinTucController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.tin-tuc.index', [
+        return view('quan-ly.tin-tuc.danh-sach', [
             'baiViets'  => $baiViets,
             'danhMucs'  => DMTinTuc::withCount('tinTucs')->orderBy('MaDM')->get(),
             // Chỉ liệt kê những người đã từng đăng bài để lọc
@@ -40,7 +40,7 @@ class TinTucController extends Controller
     // Form viết bài mới (có thể chọn sẵn danh mục qua ?MaDM=)
     public function create(Request $request)
     {
-        return view('quanly.tin-tuc.form', [
+        return view('quan-ly.tin-tuc.bieu-mau', [
             'tinTuc'   => null,
             'danhMucs' => DMTinTuc::orderBy('TenDM')->get(),
             'maDMChon' => $request->query('MaDM'),
@@ -68,7 +68,7 @@ class TinTucController extends Controller
     {
         $tinTuc->load(['danhMuc', 'nhanVien']);
 
-        return view('quanly.tin-tuc.show', [
+        return view('quan-ly.tin-tuc.chi-tiet', [
             'tinTuc' => $tinTuc,
             // Bài khác cùng danh mục để quản lý dễ chuyển qua lại
             'cungDanhMuc' => TinTuc::where('MaDM', $tinTuc->MaDM)->where('MaTT', '!=', $tinTuc->MaTT)
@@ -79,7 +79,7 @@ class TinTucController extends Controller
     // Form sửa (dùng chung form.blade.php với thêm mới)
     public function edit(TinTuc $tinTuc)
     {
-        return view('quanly.tin-tuc.form', [
+        return view('quan-ly.tin-tuc.bieu-mau', [
             'tinTuc'   => $tinTuc->load('nhanVien'),
             'danhMucs' => DMTinTuc::orderBy('TenDM')->get(),
             'maDMChon' => null,

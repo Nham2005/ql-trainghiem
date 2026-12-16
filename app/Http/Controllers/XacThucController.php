@@ -16,7 +16,7 @@ class XacThucController extends Controller
     // Hàm mở giao diện trang đăng ký
     public function hienThiDangKy()
     {
-        return view('taikhoan.dangky');
+        return view('tai-khoan.dang-ky');
     }
 
     // Hàm nhận dữ liệu từ form, kiểm tra hợp lệ và lưu vào CSDL
@@ -84,7 +84,7 @@ class XacThucController extends Controller
         $linkXacNhan = route('dangky.xacnhan', $token);
 
         try {
-            Mail::send('taikhoan.xac-nhan-dang-ky', [
+            Mail::send('tai-khoan.xac-nhan-dang-ky', [
                 'hoTen'       => $request->HoTen,
                 'linkXacNhan' => $linkXacNhan,
             ], function ($message) use ($request) {

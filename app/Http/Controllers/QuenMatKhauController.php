@@ -22,7 +22,7 @@ class QuenMatKhauController extends Controller
     // B1: hiển thị form nhập email
     public function formEmail()
     {
-        return view('taikhoan.quen-mat-khau.email');
+        return view('tai-khoan.quen-mat-khau.nhap-email');
     }
 
     // B1: kiểm tra tài khoản, tạo mã và gửi email
@@ -88,7 +88,7 @@ class QuenMatKhauController extends Controller
             return redirect()->route('password.request');
         }
 
-        return view('taikhoan.quen-mat-khau.nhap-ma', [
+        return view('tai-khoan.quen-mat-khau.nhap-ma', [
             'email'  => $qmk['email'],
             'soPhut' => self::SO_PHUT_HET_HAN,
         ]);
@@ -146,7 +146,7 @@ class QuenMatKhauController extends Controller
             return redirect()->route('password.request');
         }
 
-        return view('taikhoan.quen-mat-khau.dat-lai');
+        return view('tai-khoan.quen-mat-khau.dat-lai');
     }
 
     // B3: lưu mật khẩu mới

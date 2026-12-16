@@ -29,7 +29,7 @@ class TaiKhoanNoiBoController extends Controller
             ->when($request->filled('MaVT'), fn ($q) => $q->where('MaVT', $request->query('MaVT')))
             ->when($request->filled('trang_thai'), fn ($q) => $q->where('TrangThai', $request->query('trang_thai')));
 
-        return view('admin.tai-khoan.index', array_merge($this->adminLayoutData(), [
+        return view('quan-tri.tai-khoan.danh-sach', array_merge($this->adminLayoutData(), [
             'taiKhoans' => $query->orderBy('MaNV')->paginate(12)->withQueryString(),
             'vaiTros' => $vaiTros,
             'tongSo' => NhanVien::whereIn('MaVT', $vaiTros->pluck('MaVT'))->count(),
@@ -57,54 +57,15 @@ class TaiKhoanNoiBoController extends Controller
             ['Xử lý hoàn tiền', '-', '-', 'employee'],
         ];
 
-        return view('admin.vai-tro.index', array_merge($this->adminLayoutData(), [
+        return view('quan-tri.vai-tro', array_merge($this->adminLayoutData(), [
             'vaiTros' => $counts,
             'permissions' => $permissions,
         ]));
     }
 
-    public function hoSoCaNhan()
-    {
-        $admin = auth('staff')->user();
-        $admin->load('vaiTro');
-        return view('admin.ho-so', array_merge($this->adminLayoutData(), compact('admin')));
-    }
-
-    public function capNhatHoSoCaNhan(Request $request)
-    {
-        /** @var \App\Models\NhanVien $admin */
-        $admin = auth('staff')->user();
-
-        if ($request->input('loai_cap_nhat') === 'mat_khau') {
-            $request->validate([
-                'mat_khau_cu' => ['required'],
-                'MatKhau' => ['required', 'string', 'min:8', 'confirmed'],
-            ], [
-                'MatKhau.min' => 'Mật khẩu mới phải từ 8 ký tự trở lên.',
-                'MatKhau.confirmed' => 'Xác nhận mật khẩu mới không khớp.',
-            ]);
-
-            if (!Hash::check($request->mat_khau_cu, $admin->MatKhau)) {
-                return back()->withErrors(['mat_khau_cu' => 'Mật khẩu hiện tại không chính xác.']);
-            }
-
-            $admin->update(['MatKhau' => Hash::make($request->MatKhau)]);
-            return back()->with('status', 'Đã đổi mật khẩu tài khoản Admin thành công.');
-        }
-
-        $data = $request->validate([
-            'HoTen' => ['required', 'string', 'max:50'],
-            'Email' => ['required', 'email', 'max:100', Rule::unique('nhan_vien', 'Email')->ignore($admin->MaNV, 'MaNV')],
-            'SDT' => ['required', 'regex:/^[0-9]{9,15}$/'],
-        ]);
-
-        $admin->update($data);
-        return back()->with('status', 'Đã cập nhật thông tin cá nhân.');
-    }
-
     public function create()
     {
-        return view('admin.tai-khoan.form', array_merge($this->adminLayoutData(), ['taiKhoan' => new NhanVien(), 'vaiTros' => $this->vaiTroNoiBo(), 'taoMoi' => true]));
+        return view('quan-tri.tai-khoan.bieu-mau', array_merge($this->adminLayoutData(), ['taiKhoan' => new NhanVien(), 'vaiTros' => $this->vaiTroNoiBo(), 'taoMoi' => true]));
     }
 
     public function store(Request $request)
@@ -120,13 +81,13 @@ class TaiKhoanNoiBoController extends Controller
     public function show(NhanVien $taiKhoan)
     {
         $this->ensureInternalRole($taiKhoan);
-        return view('admin.tai-khoan.show', array_merge($this->adminLayoutData(), compact('taiKhoan')));
+        return view('quan-tri.tai-khoan.chi-tiet', array_merge($this->adminLayoutData(), compact('taiKhoan')));
     }
 
     public function edit(NhanVien $taiKhoan)
     {
         $this->ensureInternalRole($taiKhoan);
-        return view('admin.tai-khoan.form', array_merge($this->adminLayoutData(), ['taiKhoan' => $taiKhoan, 'vaiTros' => $this->vaiTroNoiBo(), 'taoMoi' => false]));
+        return view('quan-tri.tai-khoan.bieu-mau', array_merge($this->adminLayoutData(), ['taiKhoan' => $taiKhoan, 'vaiTros' => $this->vaiTroNoiBo(), 'taoMoi' => false]));
     }
 
     public function update(Request $request, NhanVien $taiKhoan)

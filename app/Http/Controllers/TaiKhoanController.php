@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use App\Models\DonDatLich;
-use App\Models\DanhGia;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class TaiKhoanController extends Controller
 {
@@ -26,12 +26,7 @@ class TaiKhoanController extends Controller
 
         // Nếu là Khách hàng -> trả về giao diện Khách hàng (K09)
         if (Auth::guard('web')->check()) {
-            $kh = $nguoiDung;
-            $tongDon = DonDatLich::where('MaKH', $kh->MaKH)->count();
-            $daThamGia = DonDatLich::where('MaKH', $kh->MaKH)->where('TrangThai', 'Đã tham gia')->count();
-            $tongDanhGia = DanhGia::where('MaKH', $kh->MaKH)->count();
-
-            return view('client.account.profile', compact('nguoiDung', 'kh', 'tongDon', 'daThamGia', 'tongDanhGia'));
+            return redirect()->route('khachhang.hoso');
         }
 
         // Nếu là Admin / Quản lý / Nhân viên -> trả về giao diện Nội bộ (portal)
@@ -43,7 +38,7 @@ class TaiKhoanController extends Controller
             default => 'employee',
         };
 
-        return view('dashboards.profile', [
+        return view('trang-tong-quan.ho-so', [
             'nguoiDung' => $staff,
             'name'      => $staff->HoTen,
             'role'      => $staff->vaiTro?->TenVT ?? 'Nhân viên',
@@ -61,18 +56,50 @@ class TaiKhoanController extends Controller
     public function capNhatHoSo(Request $request)
     {
         $nguoiDung = $this->getNguoiDungHienTai();
+        $laKhachHang = Auth::guard('web')->check();
 
-        $request->validate([
-            'HoTen' => 'required|string|max:50',
-            'SDT'   => ['required', 'regex:/^0[0-9]{9}$/'],
+        $data = $request->validate([
+            'HoTen' => ['required', 'string', 'max:' . ($laKhachHang ? 150 : 50)],
+            'SDT' => $laKhachHang
+                ? ['required', 'string', 'max:20']
+                : ['required', 'regex:/^0[0-9]{9}$/'],
+            'AnhDaiDien' => $laKhachHang
+                ? ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
+                : ['prohibited'],
+            'Email' => $laKhachHang
+                ? ['prohibited']
+                : [
+                    'required',
+                    'email:rfc',
+                    'max:100',
+                    Rule::unique('nhan_vien', 'Email')->ignore($nguoiDung->getKey(), $nguoiDung->getKeyName()),
+                    Rule::unique('khach_hang', 'Email'),
+                ],
         ], [
             'HoTen.required' => 'Vui lòng nhập họ và tên.',
             'SDT.required'   => 'Vui lòng nhập số điện thoại.',
             'SDT.regex'      => 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng số 0.',
+            'AnhDaiDien.image' => 'File tải lên phải là hình ảnh.',
+            'AnhDaiDien.max' => 'Ảnh đại diện tối đa 2MB.',
+            'Email.unique' => 'Email này đã được sử dụng.',
         ]);
 
-        $nguoiDung->HoTen = $request->HoTen;
-        $nguoiDung->SDT   = $request->SDT;
+        $nguoiDung->HoTen = trim($data['HoTen']);
+        $nguoiDung->SDT = trim($data['SDT']);
+
+        if (!$laKhachHang) {
+            $nguoiDung->Email = $data['Email'];
+        } elseif ($request->hasFile('AnhDaiDien')) {
+            if (!empty($nguoiDung->AnhDaiDien)) {
+                $oldPath = ltrim(str_replace(['public/', 'storage/'], '', $nguoiDung->AnhDaiDien), '/');
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
+
+            $nguoiDung->AnhDaiDien = $request->file('AnhDaiDien')->store('avatars', 'public');
+        }
+
         $nguoiDung->save();
 
         return back()->with('thanh_cong', 'Cập nhật thông tin hồ sơ thành công!');
@@ -82,11 +109,15 @@ class TaiKhoanController extends Controller
     public function doiMatKhau(Request $request)
     {
         $nguoiDung = $this->getNguoiDungHienTai();
+        $matKhauMoiRules = ['required', 'string', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'];
+        if (!Auth::guard('web')->check()) {
+            $matKhauMoiRules[] = 'max:50';
+        }
 
         $request->validate([
-            'MatKhauCu'      => 'required',
-            'MatKhauMoi'     => ['required', 'min:8', 'max:50', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
-            'NhapLaiMatKhau' => 'required|same:MatKhauMoi',
+            'MatKhauCu' => ['required'],
+            'MatKhauMoi' => $matKhauMoiRules,
+            'NhapLaiMatKhau' => ['required', 'same:MatKhauMoi'],
         ], [
             'MatKhauCu.required'  => 'Vui lòng nhập mật khẩu hiện tại.',
             'MatKhauMoi.required' => 'Vui lòng nhập mật khẩu mới.',
@@ -98,6 +129,10 @@ class TaiKhoanController extends Controller
         // Kiểm tra mật khẩu cũ
         if (!Hash::check($request->MatKhauCu, $nguoiDung->MatKhau)) {
             return back()->withErrors(['MatKhauCu' => 'Mật khẩu hiện tại không chính xác!']);
+        }
+
+        if (Hash::check($request->MatKhauMoi, $nguoiDung->MatKhau)) {
+            return back()->withErrors(['MatKhauMoi' => 'Mật khẩu mới không được trùng với mật khẩu hiện tại.']);
         }
 
         $nguoiDung->MatKhau = Hash::make($request->MatKhauMoi);

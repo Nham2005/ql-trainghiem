@@ -147,7 +147,7 @@ class DashboardController extends Controller
                 ];
             });
 
-        return view('nhanvien.dashboard', [
+        return view('nhan-vien.tong-quan', [
             'dem' => [
                 'cho_checkin_hom_nay' => $choCheckinHomNay,
                 'tong_cho_checkin'    => $tongChoCheckin,

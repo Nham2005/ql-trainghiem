@@ -42,7 +42,7 @@ class NhanVienController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.nhan-vien.index', [
+        return view('quan-ly.nhan-vien.danh-sach', [
             'nhanViens'  => $nhanViens,
             'vaiTros'    => $vaiTros,
             'tongSo'     => (clone $coSo)->count(),
@@ -59,7 +59,7 @@ class NhanVienController extends Controller
 
         $nhanVien->load('vaiTro');
 
-        return view('quanly.nhan-vien.show', [
+        return view('quan-ly.nhan-vien.chi-tiet', [
             'nhanVien'   => $nhanVien,
             'caSapToi'   => $nhanVien->lichs()
                 ->with(['hoatDong', 'huongDanVien'])

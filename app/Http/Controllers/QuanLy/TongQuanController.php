@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 // Trang Tổng quan của Quản lý (theo mockup B01).
-// Dùng chung layout và sidebar với các trang quản lý khác (layouts/quanly.blade.php).
+// Dùng chung bố cục và thanh bên với các trang quản lý khác (giao-dien/quan-ly.blade.php).
 // Báo cáo chi tiết, xuất Excel là chức năng "Theo dõi báo cáo" riêng (route quanly.bao-cao.*).
 class TongQuanController extends Controller
 {
@@ -36,7 +36,7 @@ class TongQuanController extends Controller
         $hienTai = $this->chiSo($tu, $den);
         $kyTruoc = $this->chiSo($tuTruoc, $denTruoc);
 
-        return view('quanly.tong-quan', [
+        return view('quan-ly.tong-quan', [
             'ky'        => $ky,
             'dsKy'      => self::KY,
             'tu'        => $tu,

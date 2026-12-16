@@ -17,7 +17,7 @@ class DanhMucTinTucController extends Controller
     // Danh sách + form thêm mới
     public function index(Request $request)
     {
-        return view('quanly.danh-muc-tin-tuc.index', [
+        return view('quan-ly.danh-muc-tin-tuc.danh-sach', [
             'danhMucs' => $this->danhSach($request),
             'danhMuc'  => null,
         ]);
@@ -45,7 +45,7 @@ class DanhMucTinTucController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.danh-muc-tin-tuc.show', [
+        return view('quan-ly.danh-muc-tin-tuc.chi-tiet', [
             'danhMuc'   => $danhMuc->loadCount('tinTucs'),
             'baiViets'  => $baiViets,
             'danhMucKhac' => DMTinTuc::where('MaDM', '!=', $danhMuc->MaDM)->orderBy('TenDM')->get(),
@@ -55,7 +55,7 @@ class DanhMucTinTucController extends Controller
     // Danh sách + form sửa (Route Model Binding: Laravel tự tìm theo MaDM trên URL)
     public function edit(Request $request, DMTinTuc $danhMuc)
     {
-        return view('quanly.danh-muc-tin-tuc.index', [
+        return view('quan-ly.danh-muc-tin-tuc.danh-sach', [
             'danhMucs' => $this->danhSach($request),
             'danhMuc'  => $danhMuc,
         ]);

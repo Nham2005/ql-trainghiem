@@ -38,7 +38,7 @@ class HoatDongController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('quanly.hoat-dong.index', [
+        return view('quan-ly.hoat-dong.danh-sach', [
             'hoatDongs' => $hoatDongs,
             'danhMucs'  => DMTraiNghiem::orderBy('TenDM')->get(),
             'diaDiems'  => DiaDiem::orderBy('TenTinh')->orderBy('TenDD')->get(),
@@ -51,7 +51,7 @@ class HoatDongController extends Controller
     // Form thêm mới (có thể chọn sẵn danh mục qua ?MaDM=)
     public function create(Request $request)
     {
-        return view('quanly.hoat-dong.form', $this->duLieuForm(null) + ['maDMChon' => $request->query('MaDM')]);
+        return view('quan-ly.hoat-dong.bieu-mau', $this->duLieuForm(null) + ['maDMChon' => $request->query('MaDM')]);
     }
 
     // Lưu hoạt động mới: mặc định "Đang mở"
@@ -92,13 +92,13 @@ class HoatDongController extends Controller
             ->limit(5)
             ->get();
 
-        return view('quanly.hoat-dong.show', compact('hoatDong', 'caSapToi', 'danhGias'));
+        return view('quan-ly.hoat-dong.chi-tiet', compact('hoatDong', 'caSapToi', 'danhGias'));
     }
 
     // Form sửa
     public function edit(HDTraiNghiem $hoatDong)
     {
-        return view('quanly.hoat-dong.form', $this->duLieuForm($hoatDong) + ['maDMChon' => null]);
+        return view('quan-ly.hoat-dong.bieu-mau', $this->duLieuForm($hoatDong) + ['maDMChon' => null]);
     }
 
     // Cập nhật hoạt động (trạng thái đổi bằng nút Tạm ngưng / Mở bán lại)

@@ -91,7 +91,7 @@ class CheckInController extends Controller
             })->count(),
         ];
 
-        return view('nhanvien.check-in.index', [
+        return view('nhan-vien.kiem-tra-ve', [
             'donDatLichs' => $donDatLichs,
             'veTimThay'   => $veTimThay,
             'kiemTraVe'   => $kiemTraVe,
