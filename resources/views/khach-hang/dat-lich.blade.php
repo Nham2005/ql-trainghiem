@@ -378,13 +378,6 @@
                         </div>
                     </div>
 
-                    <div class="nv-k10-hold-box">
-                        <svg class="nv-k10-ico nv-k10-hold-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-                            <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
-                        </svg>
-                        <span>Sau khi bấm tiếp tục, bạn có <strong>10 phút</strong> để thanh toán. Quá hạn đơn sẽ tự động hủy.</span>
-                    </div>
-
                     <label class="nv-k10-agree">
                         <input type="checkbox" required checked>
                         <span>Tôi đã đọc và đồng ý chính sách hủy – hoàn tiền</span>
@@ -406,7 +399,7 @@
                         <span>Chính sách hủy</span>
                     </h3>
                     <p class="nv-k10-policy-text">
-                        Hủy trước ngày diễn ra ít nhất 7 ngày: hoàn tiền theo chính sách. Dưới 7 ngày: không hỗ trợ hủy, có thể đổi sang ca khác.
+                        Hủy hoặc đổi lịch trước ngày diễn ra ít nhất 2 ngày: hoàn tiền theo chính sách. Dưới 2 ngày: không hỗ trợ hủy và đổi lịch.
                     </p>
                 </div>
             </aside>
