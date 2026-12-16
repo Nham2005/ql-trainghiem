@@ -13,7 +13,10 @@
             </span>
             <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold leading-tight mb-4">
                 Chạm vào nét Việt – <br>
-                <span class="text-nv-gold italic font-normal">Trải nghiệm làng nghề</span> truyền thống
+
+                <span class="md:whitespace-nowrap">
+                    <span class="text-nv-gold italic font-normal">Trải nghiệm làng nghề</span> truyền thống
+                </span>
             </h1>
             <p class="text-sm sm:text-base text-white/80 mb-8 leading-relaxed">
                 Tự tay nặn gốm, in tranh, dệt lụa cùng nghệ nhân địa phương tại các làng nghề trăm năm tuổi trên khắp Việt Nam.
@@ -90,13 +93,24 @@
             @endif
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            @forelse($traiNghiems as $tn)
+        @php
+            $khachHienTai = auth()->user();
+            $daDangNhap = $khachHienTai !== null;
+            $userKey = $daDangNhap ? ($khachHienTai->MaKH ?? $khachHienTai->id ?? 'user') : 'guest';
+        @endphp
+
+        <div id="featuredGrid"
+             data-logged-in="{{ $daDangNhap ? '1' : '0' }}"
+             data-user-key="{{ $userKey }}"
+             class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            @forelse($traiNghiems as $index => $tn)
                 @php
                     $diemTB = $tn->danhGias->avg('SoSao') ? number_format($tn->danhGias->avg('SoSao'), 1) : '5.0';
                     $soDanhGia = $tn->danhGias->count();
                 @endphp
-                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
+                <div data-exp-id="{{ $tn->MaTN }}"
+                     data-original-order="{{ $index }}"
+                     class="featured-exp-card bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
                     <!-- Ảnh hoạt động -->
                     <div class="relative h-44 bg-gradient-to-br from-amber-100 to-orange-200 flex items-center justify-center overflow-hidden">
                         @if($tn->HinhAnh)
@@ -106,8 +120,10 @@
                         <span class="absolute top-3 left-3 bg-white/90 text-nv-red text-[11px] font-semibold px-2.5 py-1 rounded-full">
                             {{ $tn->danhMuc?->TenDM ?? 'Làng nghề' }}
                         </span>
-                        <button onclick="return yeuCauDangNhap(event, 'lưu trải nghiệm yêu thích')"
-                                class="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/85 hover:bg-white text-gray-500 hover:text-nv-red flex items-center justify-center transition">
+                        <button type="button"
+                                onclick="return xuLyYeuThich(event, '{{ $tn->MaTN }}')"
+                                data-exp-id="{{ $tn->MaTN }}"
+                                class="btn-fav-heart absolute top-3 right-3 w-7 h-7 rounded-full bg-white/85 hover:bg-white text-gray-500 hover:text-nv-red flex items-center justify-center transition">
                             <i class="fa-regular fa-heart text-xs"></i>
                         </button>
                     </div>
@@ -154,6 +170,97 @@
     </div>
 </section>
 
+<script>
+(function () {
+    function getGrid() {
+        return document.getElementById('featuredGrid');
+    }
+
+    function getStorageKey(grid) {
+        return 'nv_yeu_thich_' + (grid?.dataset.userKey || 'guest');
+    }
+
+    function getLikedIds(grid) {
+        if (!grid || grid.dataset.loggedIn !== '1') return [];
+        try {
+            return JSON.parse(localStorage.getItem(getStorageKey(grid)) || '[]').map(String);
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveLikedIds(grid, ids) {
+        if (!grid || grid.dataset.loggedIn !== '1') return;
+        localStorage.setItem(getStorageKey(grid), JSON.stringify(ids));
+    }
+
+    function sapXepVaCapNhatTim() {
+        const grid = getGrid();
+        if (!grid) return;
+
+        const likedIds = getLikedIds(grid);
+        const cards = Array.from(grid.querySelectorAll('.featured-exp-card'));
+
+        cards.forEach(card => {
+            const id = String(card.dataset.expId);
+            const btn = card.querySelector('.btn-fav-heart');
+            const icon = btn ? btn.querySelector('i') : null;
+            const daThich = likedIds.includes(id);
+
+            if (btn && icon) {
+                btn.classList.toggle('text-nv-red', daThich);
+                btn.classList.toggle('text-gray-500', !daThich);
+                icon.classList.toggle('fa-solid', daThich);
+                icon.classList.toggle('fa-regular', !daThich);
+            }
+        });
+
+        cards.sort((a, b) => {
+            const idA = String(a.dataset.expId);
+            const idB = String(b.dataset.expId);
+            const idxA = likedIds.indexOf(idA);
+            const idxB = likedIds.indexOf(idB);
+
+            const likedA = idxA !== -1;
+            const likedB = idxB !== -1;
+
+            if (likedA && !likedB) return -1;
+            if (!likedA && likedB) return 1;
+            if (likedA && likedB) return idxB - idxA; // Thẻ vừa thả tim gần nhất lên vị trí đầu tiên
+
+            return Number(a.dataset.originalOrder) - Number(b.dataset.originalOrder);
+        });
+
+        cards.forEach(card => grid.appendChild(card));
+    }
+
+    window.xuLyYeuThich = function (event, maTN) {
+        // Nếu chưa đăng nhập -> gọi luôn popup có sẵn của hệ thống và dừng lại
+        if (typeof yeuCauDangNhap === 'function' && !yeuCauDangNhap(event, 'lưu trải nghiệm yêu thích')) {
+            return false;
+        }
+
+        event.preventDefault();
+        const grid = getGrid();
+        if (!grid || grid.dataset.loggedIn !== '1') return false;
+
+        const id = String(maTN);
+        let likedIds = getLikedIds(grid);
+
+        if (likedIds.includes(id)) {
+            likedIds = likedIds.filter(item => item !== id);
+        } else {
+            likedIds.push(id);
+        }
+
+        saveLikedIds(grid, likedIds);
+        sapXepVaCapNhatTim();
+        return false;
+    };
+
+    document.addEventListener('DOMContentLoaded', sapXepVaCapNhatTim);
+})();
+</script>
 <!-- ================= 4. KHÁM PHÁ THEO VÙNG MIỀN ================= -->
 <section id="vung-mien" class="py-12 bg-nv-cream-dark">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -333,4 +440,57 @@
     </div>
 </section>
 
+<div id="authPromptModal" class="nv-modal-backdrop" style="display: none;">
+    <div class="nv-modal-box">
+        <button type="button" class="nv-modal-close" id="closeAuthModal" aria-label="Đóng">&times;</button>
+
+        <div style="text-align: center; margin-bottom: 16px;">
+            <span style="display: inline-flex; width: 42px; height: 42px; border-radius: 50%; background: #9E1B1B; color: #FDE68A; font-family: Georgia, serif; font-weight: bold; align-items: center; justify-content: center; margin-bottom: 8px;">NV</span>
+            <h3 style="margin: 0; font-family: Georgia, serif; font-size: 20px; color: #1C1917;">Lưu trải nghiệm yêu thích</h3>
+            <p style="margin: 6px 0 0; font-size: 13.5px; color: #78716C;">Vui lòng đăng nhập hoặc tạo tài khoản để lưu và ghim trải nghiệm lên đầu.</p>
+        </div>
+
+        <div class="nv-modal-tabs">
+            <button type="button" class="nv-tab-btn is-active" data-tab="loginTab">Đăng nhập</button>
+            <button type="button" class="nv-tab-btn" data-tab="registerTab">Đăng ký</button>
+        </div>
+
+        {{-- Tab Đăng nhập --}}
+        <form id="loginTab" method="POST" action="{{ Route::has('login') ? route('login') : url('/dang-nhap') }}" class="nv-tab-pane is-active">
+            @csrf
+            <div class="nv-field">
+                <label>Email</label>
+                <input type="email" name="Email" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="nv-field">
+                <label>Mật khẩu</label>
+                <input type="password" name="MatKhau" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="nv-submit-btn">Đăng nhập ngay</button>
+        </form>
+
+        {{-- Tab Đăng ký --}}
+        <form id="registerTab" method="POST" action="{{ Route::has('register') ? route('register') : url('/dang-ky') }}" class="nv-tab-pane">
+            @csrf
+            <div class="nv-field">
+                <label>Họ và tên</label>
+                <input type="text" name="HoTen" required placeholder="Nguyễn Văn A">
+            </div>
+            <div class="nv-field">
+                <label>Email</label>
+                <input type="email" name="Email" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="nv-field">
+                <label>Số điện thoại</label>
+                <input type="text" name="SDT" required placeholder="09xx xxx xxx">
+            </div>
+            <div class="nv-field">
+                <label>Mật khẩu</label>
+                <input type="password" name="MatKhau" required placeholder="Tối thiểu 6 ký tự">
+            </div>
+            <button type="submit" class="nv-submit-btn">Tạo tài khoản</button>
+        </form>
+    </div>
+</div>
 @endsection
+<script src="{{ asset('js/yeu-thich-trai-nghiem.js') }}" defer></script>

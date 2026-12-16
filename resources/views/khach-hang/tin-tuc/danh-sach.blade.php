@@ -56,7 +56,9 @@
         @if($baiNoiBat)
             @php
                 $fileAnhNB = preg_replace('#^storage/#', '', ltrim($baiNoiBat->HinhAnh ?? '', '/'));
-                $srcAnhNB  = $fileAnhNB !== '' ? \Illuminate\Support\Facades\Storage::url($fileAnhNB) : null;
+                $srcAnhNB  = $fileAnhNB !== ''
+                    ? (preg_match('#^https?://#i', $fileAnhNB) ? $fileAnhNB : asset('storage/' . $fileAnhNB))
+                    : null;
                 $tomTatNB  = \Illuminate\Support\Str::limit(strip_tags($baiNoiBat->NoiDung ?? ''), 150);
             @endphp
             <article class="nv-news-featured">
@@ -100,7 +102,9 @@
                 @foreach($danhSachTin as $tin)
                     @php
                         $fileAnh = preg_replace('#^storage/#', '', ltrim($tin->HinhAnh ?? '', '/'));
-                        $srcAnh  = $fileAnh !== '' ? \Illuminate\Support\Facades\Storage::url($fileAnh) : null;
+                        $srcAnh  = $fileAnh !== ''
+                            ? (preg_match('#^https?://#i', $fileAnh) ? $fileAnh : asset('storage/' . $fileAnh))
+                            : null;
                         $tomTat  = \Illuminate\Support\Str::limit(strip_tags($tin->NoiDung ?? ''), 105);
                     @endphp
                     <article class="nv-news-card">

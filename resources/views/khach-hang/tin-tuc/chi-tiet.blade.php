@@ -7,7 +7,9 @@
 
 @php
     $fileAnhChinh = preg_replace('#^storage/#', '', ltrim($tinTuc->HinhAnh ?? '', '/'));
-    $srcAnhChinh  = $fileAnhChinh !== '' ? \Illuminate\Support\Facades\Storage::url($fileAnhChinh) : null;
+    $srcAnhChinh  = $fileAnhChinh !== ''
+        ? (preg_match('#^https?://#i', $fileAnhChinh) ? $fileAnhChinh : asset('storage/' . $fileAnhChinh))
+        : null;
     $tenTacGia    = $tinTuc->nhanVien->HoTen ?? $tinTuc->nhanVien->TenNV ?? 'Ban biên tập';
 @endphp
 
@@ -87,7 +89,9 @@
                             @foreach($tinLienQuan as $lq)
                                 @php
                                     $fileAnhLQ = preg_replace('#^storage/#', '', ltrim($lq->HinhAnh ?? '', '/'));
-                                    $srcAnhLQ  = $fileAnhLQ !== '' ? \Illuminate\Support\Facades\Storage::url($fileAnhLQ) : null;
+                                    $srcAnhLQ  = $fileAnhLQ !== ''
+                                        ? (preg_match('#^https?://#i', $fileAnhLQ) ? $fileAnhLQ : asset('storage/' . $fileAnhLQ))
+                                        : null;
                                 @endphp
                                 <a href="{{ route('tintuc.chitiet', $lq->MaTT) }}" class="nv-related-item">
                                     <div class="nv-related-thumb">

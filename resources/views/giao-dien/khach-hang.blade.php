@@ -62,24 +62,54 @@
                     </div>
                 </a>
 
+@php
+                    $laTrangChu    = request()->routeIs('home') || request()->is('/');
+                    $laTinTuc      = request()->routeIs('tintuc.*') || request()->is('tin-tuc*');
+                    $laTraiNghiem  = request()->routeIs('trainghiem.*') || request()->routeIs('datlich.*');
+
+                    $navBaseClass   = 'nv-nav-item pb-1 border-b-2 transition ';
+                    $navActiveClass = 'text-nv-red font-semibold border-nv-red';
+                    $navNormalClass = 'text-gray-700 hover:text-nv-red border-transparent';
+                @endphp
+
                 <!-- Menu trên Máy tính -->
-                <nav class="hidden md:flex items-center space-x-7 text-sm font-medium text-gray-700">
-                    <a href="{{ route('home') }}" class="text-nv-red font-semibold border-b-2 border-nv-red pb-1">Trang chủ</a>
-                    <a href="#trai-nghiem" class="hover:text-nv-red transition">Trải nghiệm</a>
-                    <a href="#vung-mien" class="hover:text-nv-red transition">Điểm đến</a>
-                    <a href="{{ route('tintuc.index') }}" class="hover:text-nv-red transition">Tin tức</a>
-                    <a href="#lien-he" class="hover:text-nv-red transition">Liên hệ</a>
+                <nav id="nvMainNavbar" class="hidden md:flex items-center space-x-7 text-sm font-medium text-gray-700">
+                    <a href="{{ route('home') }}"
+                       data-nav-target="top"
+                       class="{{ $navBaseClass }} {{ $laTrangChu ? $navActiveClass : $navNormalClass }}">
+                        Trang chủ
+                    </a>
+                    <a href="{{ $laTrangChu ? '#trai-nghiem' : route('home') . '#trai-nghiem' }}"
+                       data-nav-target="trai-nghiem"
+                       class="{{ $navBaseClass }} {{ $laTraiNghiem ? $navActiveClass : $navNormalClass }}">
+                        Trải nghiệm
+                    </a>
+                    <a href="{{ $laTrangChu ? '#vung-mien' : route('home') . '#vung-mien' }}"
+                       data-nav-target="vung-mien"
+                       class="{{ $navBaseClass }} {{ $navNormalClass }}">
+                        Điểm đến
+                    </a>
+                    <a href="{{ route('tintuc.index') }}"
+                       data-nav-target="tin-tuc"
+                       class="{{ $navBaseClass }} {{ $laTinTuc ? $navActiveClass : $navNormalClass }}">
+                        Tin tức
+                    </a>
+                    <a href="{{ $laTrangChu ? '#lien-he' : route('home') . '#lien-he' }}"
+                       data-nav-target="lien-he"
+                       class="{{ $navBaseClass }} {{ $navNormalClass }}">
+                        Liên hệ
+                    </a>
                 </nav>
 
                 <!-- Khu vực Tài khoản -->
                 <div class="hidden md:flex items-center space-x-3">
                     @if(Auth::guard('web')->check())
-                        <a href="{{ route('customer.dashboard') }}" class="text-xs font-semibold text-nv-red bg-red-50 px-3 py-2 rounded-lg hover:bg-red-100">
+                        <a href="{{ route('customer.dashboard') }}" class="inline-flex items-center text-xs font-semibold text-nv-red bg-red-50 px-3 py-2 rounded-lg hover:bg-red-100">
                             <i class="fa-solid fa-user mr-1"></i> {{ Auth::guard('web')->user()->HoTen }}
                         </a>
-                        <form method="POST" action="{{ route('logout') }}" class="inline">
+                        <form method="POST" action="{{ route('logout') }}" class="m-0 inline-flex items-center">
                             @csrf
-                            <button type="submit" class="text-xs text-gray-500 hover:text-nv-red px-2 py-2">Đăng xuất</button>
+                            <button type="submit" class="text-xs text-gray-500 hover:text-nv-red px-2 py-2 cursor-pointer">Đăng xuất</button>
                         </form>
                     @elseif(Auth::guard('staff')->check())
                         @php
@@ -92,12 +122,12 @@
                             };
                         @endphp
                         <a href="{{ \Illuminate\Support\Facades\Route::has($routeDashboard) ? route($routeDashboard) : url('/') }}"
-                        class="text-xs font-semibold text-white bg-nv-red px-3.5 py-2 rounded-lg hover...">
+                           class="inline-flex items-center text-xs font-semibold text-white bg-nv-red px-3.5 py-2 rounded-lg hover:bg-nv-red-dark transition">
                             <i class="fa-solid fa-gauge mr-1"></i> Trang quản trị ({{ $staff->HoTen }})
                         </a>
-                        <form method="POST" action="{{ route('logout') }}" class="inline">
+                        <form method="POST" action="{{ route('logout') }}" class="m-0 inline-flex items-center">
                             @csrf
-                            <button type="submit" class="text-xs text-gray-500 hover:text-nv-red px-2 py-2">Đăng xuất</button>
+                            <button type="submit" class="text-xs text-gray-500 hover:text-nv-red px-2 py-2 cursor-pointer">Đăng xuất</button>
                         </form>
                     @else
                         <a href="{{ route('login') }}" class="text-sm font-medium text-gray-700 hover:text-nv-red px-2">Đăng nhập</a>
@@ -114,27 +144,27 @@
 
         <!-- Menu xổ xuống trên Điện thoại -->
         <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-100 px-4 pt-3 pb-5 space-y-3 shadow-lg">
-            <a href="{{ route('home') }}" class="block text-nv-red font-semibold py-1.5">Trang chủ</a>
-            <a href="#trai-nghiem" class="block text-gray-700 py-1.5">Trải nghiệm</a>
-            <a href="#vung-mien" class="block text-gray-700 py-1.5">Điểm đến</a>
-            <a href="#tin-tuc" class="block text-gray-700 py-1.5">Tin tức</a>
-            <a href="#lien-he" class="block text-gray-700 py-1.5">Liên hệ</a>
+            <a href="{{ route('home') }}" class="block py-1.5 {{ $laTrangChu ? 'text-nv-red font-semibold' : 'text-gray-700' }}">Trang chủ</a>
+            <a href="{{ $laTrangChu ? '#trai-nghiem' : route('home') . '#trai-nghiem' }}" class="block py-1.5 {{ $laTraiNghiem ? 'text-nv-red font-semibold' : 'text-gray-700' }}">Trải nghiệm</a>
+            <a href="{{ $laTrangChu ? '#vung-mien' : route('home') . '#vung-mien' }}" class="block text-gray-700 py-1.5">Điểm đến</a>
+            <a href="{{ route('tintuc.index') }}" class="block py-1.5 {{ $laTinTuc ? 'text-nv-red font-semibold' : 'text-gray-700' }}">Tin tức</a>
+            <a href="{{ $laTrangChu ? '#lien-he' : route('home') . '#lien-he' }}" class="block text-gray-700 py-1.5">Liên hệ</a>
 
             <div class="pt-3 border-t border-gray-100">
                 @if(Auth::guard('web')->check())
                     <a href="{{ route('customer.dashboard') }}" class="block text-center bg-red-50 text-nv-red font-semibold py-2 rounded-lg text-sm mb-2">
                         Tài khoản: {{ Auth::guard('web')->user()->HoTen }}
                     </a>
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}" class="m-0">
                         @csrf
                         <button type="submit" class="w-full text-center border border-gray-300 py-2 rounded-lg text-sm">Đăng xuất</button>
                     </form>
                 @elseif(Auth::guard('staff')->check())
                     <a href="{{ \Illuminate\Support\Facades\Route::has($routeDashboard) ? route($routeDashboard) : url('/') }}"
-                    class="block text-center bg-nv-red text-white font-semibold py-2 rounded-lg text-sm mb-2">
+                       class="block text-center bg-nv-red text-white font-semibold py-2 rounded-lg text-sm mb-2">
                         Vào trang quản trị
                     </a>
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}" class="m-0">
                         @csrf
                         <button type="submit" class="w-full text-center border border-gray-300 py-2 rounded-lg text-sm">Đăng xuất</button>
                     </form>
@@ -334,5 +364,104 @@
     </script>
     <script src="{{ asset('js/chat-widget.js') }}" defer></script>
     @stack('scripts')
+
+    <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const navbar = document.getElementById('nvMainNavbar');
+    if (!navbar) return;
+
+    const navItems = Array.from(navbar.querySelectorAll('.nv-nav-item'));
+    const activeClasses = ['text-nv-red', 'font-semibold', 'border-nv-red'];
+    const normalClasses = ['text-gray-700', 'hover:text-nv-red', 'border-transparent'];
+
+    function setActiveItem(targetKey) {
+        navItems.forEach(link => {
+            const isMatch = link.dataset.navTarget === targetKey;
+            activeClasses.forEach(cls => link.classList.toggle(cls, isMatch));
+            normalClasses.forEach(cls => link.classList.toggle(cls, !isMatch));
+        });
+    }
+
+    const sectionOrder = ['trai-nghiem', 'vung-mien', 'tin-tuc', 'lien-he'];
+    const availableSections = sectionOrder
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+    // 1. Khi bấm vào mục trên trang chủ -> cuộn mượt & đổi màu đỏ ngay
+    navItems.forEach(link => {
+        link.addEventListener('click', function (e) {
+            const targetKey = this.dataset.navTarget;
+
+            if (targetKey === 'top' && availableSections.length > 0) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                history.replaceState(null, '', window.location.pathname);
+                setActiveItem('top');
+                return;
+            }
+
+            const targetEl = document.getElementById(targetKey);
+            if (targetEl && targetKey !== 'tin-tuc') {
+                e.preventDefault();
+                const offsetTop = targetEl.getBoundingClientRect().top + window.scrollY - 90;
+                window.scrollTo({ top: offsetTop, behavior: 'smooth' });
+                history.replaceState(null, '', '#' + targetKey);
+                setActiveItem(targetKey);
+            }
+        });
+    });
+
+    // 2. Khi bấm từ trang Tin tức về trang chủ kèm #hash -> tô đỏ đúng mục đó
+    if (window.location.hash) {
+        const initialKey = window.location.hash.replace('#', '');
+        if (document.getElementById(initialKey)) {
+            setActiveItem(initialKey);
+        }
+    }
+
+    // 3. Tự động dịch màu đỏ & gạch chân khi trượt chuột qua từng khu vực trên trang chủ
+    if (availableSections.length > 0) {
+        let ticking = false;
+
+        function updateActiveOnScroll() {
+            const scrollY = window.scrollY;
+            const windowBottom = scrollY + window.innerHeight;
+            const docHeight = document.documentElement.scrollHeight;
+
+            if (windowBottom >= docHeight - 40) {
+                const lastSection = availableSections[availableSections.length - 1];
+                setActiveItem(lastSection.id);
+                return;
+            }
+
+            if (scrollY < 280) {
+                setActiveItem('top');
+                return;
+            }
+
+            const checkLine = scrollY + 180;
+            let currentKey = 'top';
+
+            availableSections.forEach(sec => {
+                if (checkLine >= sec.offsetTop) {
+                    currentKey = sec.id;
+                }
+            });
+
+            setActiveItem(currentKey);
+        }
+
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                window.requestAnimationFrame(function () {
+                    updateActiveOnScroll();
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        }, { passive: true });
+    }
+});
+</script>
 </body>
 </html>
