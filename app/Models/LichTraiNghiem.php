@@ -39,14 +39,20 @@ class LichTraiNghiem extends Model
 
     public function soChoDaDat(): int
     {
-        return (int) $this->donDatLichs()
+        return (int) DonDatLich::query()
+            ->where(fn ($query) => $query->where('MaLich', $this->MaLich)
+                ->orWhere(fn ($proposal) => $proposal->where('MaLichDeXuat', $this->MaLich)
+                    ->where('TrangThaiXacNhanDoi', 'ChoXacNhan')))
             ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực'])
             ->sum(DB::raw('SLNguoiLon + SLTreEm'));
     }
 
     public function hasActiveBookings(): bool
     {
-        return $this->donDatLichs()
+        return DonDatLich::query()
+            ->where(fn ($query) => $query->where('MaLich', $this->MaLich)
+                ->orWhere(fn ($proposal) => $proposal->where('MaLichDeXuat', $this->MaLich)
+                    ->where('TrangThaiXacNhanDoi', 'ChoXacNhan')))
             ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực'])
             ->exists();
     }

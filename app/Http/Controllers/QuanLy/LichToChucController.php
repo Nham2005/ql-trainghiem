@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\QuanLy;
 
+use Carbon\Carbon;
+
 use App\Http\Controllers\Controller;
 use App\Mail\CapNhatPhanCongLichMail;
 use App\Mail\DoiLichMail;
@@ -309,7 +311,25 @@ class LichToChucController extends Controller
             }
         }
 
-        $lich->update($data);
+        $lichCu = clone $lich;
+        $khachCanThongBao = collect();
+        if ($coThayDoi) {
+            $khachCanThongBao = $lich->donDatLichs()
+                ->whereIn('TrangThai', ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'])
+                ->with('khachHang')->get()->pluck('khachHang')->filter()->unique('MaKH');
+        }
+
+        DB::transaction(function () use ($lich, $data, $coThayDoi) {
+            $lich->update($data);
+            if ($coThayDoi) {
+                $lich->donDatLichs()
+                    ->whereIn('TrangThai', ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'])
+                    ->update([
+                        'MaLichDeXuat' => $lich->MaLich,
+                        'TrangThaiXacNhanDoi' => 'ChoXacNhan',
+                    ]);
+            }
+        });
         $lich->syncAvailabilityStatus();
         $lich->unsetRelation('huongDanVien');
         $lich->unsetRelation('nhanVien');
@@ -333,6 +353,30 @@ class LichToChucController extends Controller
                 Log::error('Không thể gửi email cập nhật phân công lịch.', [
                     'MaLich' => $lich->MaLich,
                     'email' => $thongTin['email'],
+                    'reason' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        foreach ($khachCanThongBao as $khach) {
+            if (!filter_var($khach->Email, FILTER_VALIDATE_EMAIL)) {
+                $emailKhongHopLe[] = 'Khách hàng: ' . $khach->HoTen;
+                continue;
+            }
+            try {
+                $googleMail->sendScheduleChangeEmail(new DoiLichMail(
+                    emailNhan: $khach->Email,
+                    emailGui: (string) config('mail.mailers.schedule.username'),
+                    hoTen: $khach->HoTen,
+                    lichCu: $lichCu,
+                    lichMoi: $lich,
+                    lyDo: 'Quản lý đã cập nhật thông tin ca trải nghiệm.',
+                ));
+                $soGuiThanhCong++;
+            } catch (GoogleMailException $exception) {
+                $soGuiThatBai++;
+                Log::error('Không thể gửi email cập nhật ca cho khách hàng.', [
+                    'MaKH' => $khach->MaKH,
                     'reason' => $exception->getMessage(),
                 ]);
             }
@@ -509,6 +553,18 @@ class LichToChucController extends Controller
 
         $lichMoi = LichTraiNghiem::with(['hoatDong.diaDiem'])->findOrFail($request->MaLichMoi);
 
+        if ((int) $lichMoi->MaTN !== (int) $lich->MaTN
+            || !in_array($lichMoi->TrangThai, ['Còn chỗ', 'Hết chỗ'], true)
+            || Carbon::parse($lichMoi->NgayDienRa->toDateString() . ' ' . $lichMoi->GioBD)->lte(now())) {
+            return back()->withInput()->withErrors(['MaLichMoi' => 'Hãy chọn một ca còn hiệu lực của cùng hoạt động.']);
+        }
+
+        if (\App\Models\DonDatLich::where('MaLichDeXuat', $lich->MaLich)
+            ->whereColumn('MaLich', '<>', 'MaLichDeXuat')
+            ->where('TrangThaiXacNhanDoi', 'ChoXacNhan')->exists()) {
+            return back()->withInput()->withErrors(['MaLichMoi' => 'Ca này đang được đề xuất cho khách khác. Hãy chờ họ phản hồi trước khi dời ca.']);
+        }
+
         $donAnhHuong = $lich->donDatLichs()
             ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
             ->with('khachHang')
@@ -517,9 +573,7 @@ class LichToChucController extends Controller
         // Kiểm tra lịch mới còn đủ chỗ
         $soKhachCan = $donAnhHuong->sum(fn ($don) => $don->SLNguoiLon + $don->SLTreEm);
 
-        $daDatMoi = $lichMoi->donDatLichs()
-            ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
-            ->sum(DB::raw('SLNguoiLon + SLTreEm'));
+        $daDatMoi = $lichMoi->soChoDaDat();
 
         if (($lichMoi->SoChoToiDa - $daDatMoi) < $soKhachCan) {
             return back()
@@ -561,8 +615,8 @@ class LichToChucController extends Controller
                 ->whereIn('MaDon', $maDonAnhHuong)
                 ->whereIn('TrangThai', ['Đã thanh toán', 'Chờ thanh toán'])
                 ->update([
-                    'MaLich'   => $lichMoi->MaLich,
-                    'LyDoHuy'  => 'Dời lịch: ' . $request->LyDoDoi,
+                    'MaLichDeXuat' => $lichMoi->MaLich,
+                    'TrangThaiXacNhanDoi' => 'ChoXacNhan',
                 ]);
 
             // 2. Đánh dấu lịch cũ là "Đã dời"

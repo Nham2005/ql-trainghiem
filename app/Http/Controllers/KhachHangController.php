@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Models\DanhGia;
@@ -89,6 +90,8 @@ class KhachHangController extends Controller
         $query = DonDatLich::with([
             'lich.hoatDong.diaDiem',
             'lich.huongDanVien',
+            'lichDeXuat.huongDanVien',
+            'lichDeXuat.hoatDong.diaDiem',
             'hoanTien'
         ])->where('MaKH', $kh->MaKH);
 
@@ -142,10 +145,57 @@ class KhachHangController extends Controller
     }
 
     // ================= 3A. ĐỔI LỊCH TRẢI NGHIỆM (K15) =================
+    public function phanHoiLichDeXuat(Request $request, int $maDon)
+    {
+        $quyetDinh = $request->validate(['phan_hoi' => 'required|in:dong-y,tu-choi'])['phan_hoi'];
+
+        return DB::transaction(function () use ($maDon, $quyetDinh) {
+            $don = DonDatLich::where('MaKH', Auth::guard('web')->id())
+                ->whereKey($maDon)->lockForUpdate()->firstOrFail();
+
+            if ($don->TrangThaiXacNhanDoi !== 'ChoXacNhan' || $don->TGCheckin !== null
+                || !in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'], true)) {
+                return back()->with('loi', 'Đơn không còn đề xuất lịch chờ phản hồi.');
+            }
+
+            $lichMoi = LichTraiNghiem::whereKey($don->MaLichDeXuat)->lockForUpdate()->first();
+            $lichCu = $don->lich;
+
+            if ($quyetDinh === 'dong-y') {
+                if (!$lichMoi || !in_array($lichMoi->TrangThai, ['Còn chỗ', 'Hết chỗ'], true)
+                    || Carbon::parse($lichMoi->NgayDienRa->toDateString() . ' ' . $lichMoi->GioBD)->lte(now())
+                    || $lichMoi->soChoDaDat() > $lichMoi->SoChoToiDa) {
+                    return back()->with('loi', 'Ca đề xuất đã bắt đầu hoặc không còn đủ chỗ. Bạn vẫn có thể từ chối.');
+                }
+
+                $don->MaLich = $lichMoi->MaLich;
+                $don->TrangThaiXacNhanDoi = 'DaDongY';
+            } else {
+                $daThanhToan = $don->ThoiGianTT !== null || $don->TrangThai !== 'Chờ thanh toán';
+                $don->TrangThai = $daThanhToan ? 'Chờ hoàn tiền' : 'Đã hủy';
+                $don->TrangThaiXacNhanDoi = 'DaTuChoi';
+                $don->LyDoHuy = 'Khách hàng từ chối lịch được đề xuất.';
+            }
+
+            $don->save();
+            $lichCu?->syncAvailabilityStatus();
+            $lichMoi?->syncAvailabilityStatus();
+
+            return back()->with('thanh_cong', $quyetDinh === 'dong-y'
+                ? 'Đã đồng ý với lịch mới. Thông tin vé đã được cập nhật.'
+                : 'Đã từ chối lịch đề xuất. Trạng thái đơn: ' . $don->TrangThai . '.');
+        });
+    }
+
     public function doiLich(Request $request, $maDon)
     {
         $kh = $this->getKhachHang();
         $don = DonDatLich::with('lich')->where('MaKH', $kh->MaKH)->where('MaDon', $maDon)->firstOrFail();
+
+        if ($don->TrangThaiXacNhanDoi === 'ChoXacNhan') {
+            return back()->with('loi', 'Vui lòng phản hồi đề xuất lịch trước.');
+        }
+
 
         if (!in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'], true)) {
             return back()->with('loi', 'Đơn ở trạng thái "' . $don->TrangThai . '" nên không thể đổi lịch.');
@@ -200,6 +250,11 @@ class KhachHangController extends Controller
     {
         $kh = $this->getKhachHang();
         $don = DonDatLich::with('lich')->where('MaKH', $kh->MaKH)->where('MaDon', $maDon)->firstOrFail();
+
+        if ($don->TrangThaiXacNhanDoi === 'ChoXacNhan') {
+            return back()->with('loi', 'Vui lòng phản hồi đề xuất lịch trước.');
+        }
+
 
         $request->validate([
             'LyDoHuy' => 'required|string|max:255',

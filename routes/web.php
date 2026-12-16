@@ -75,6 +75,7 @@ Route::middleware('auth:web')->group(function (): void {
     Route::prefix('khach-hang')->group(function (): void {
        Route::get('/ho-so', [KhachHangController::class, 'hoSo'])->name('khachhang.hoso');
         Route::get('/lich-da-dat', [KhachHangController::class, 'donDatLich'])->name('khachhang.dondat');
+        Route::post('/phan-hoi-lich/{maDon}', [KhachHangController::class, 'phanHoiLichDeXuat'])->name('khachhang.phan-hoi-lich');
         Route::post('/doi-lich/{maDon}', [KhachHangController::class, 'doiLich'])->name('khachhang.doilich');
         Route::post('/huy-lich/{maDon}', [KhachHangController::class, 'huyLich'])->name('khachhang.huylich');
         Route::get('/tin-nhan', [KhachHangController::class, 'hoTro'])->name('khachhang.tinnhan');

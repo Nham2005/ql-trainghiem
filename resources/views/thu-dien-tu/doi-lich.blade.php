@@ -66,7 +66,7 @@
         Chúng tôi xin lỗi vì sự bất tiện này.
     </p>
     <p style="font-size:13px;margin-top:16px;">
-        Vui lòng truy cập website Nét Việt để kiểm tra và xác nhận thông tin lịch mới.
+        Vui lòng vào <a href="{{ route('khachhang.dondat') }}">Lịch đã đặt</a> để xem ca đề xuất và chọn Đồng ý hoặc Từ chối.
     </p>
     <p style="margin-top:16px;">Trân trọng,<br><strong>Đội ngũ Nét Việt</strong></p>
 </div>

@@ -102,13 +102,16 @@
                     @forelse($danhSachDon as $don)
                         @php
                             $lich = $don->lich;
+                            $choPhanHoi = $don->TrangThaiXacNhanDoi === 'ChoXacNhan'
+                                && in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'], true);
+                            $lichDeXuat = $don->lichDeXuat;
                             $hd = $lich?->hoatDong;
                             $hdv = $lich?->huongDanVien;
                             $trangThaiDon = trim((string) ($don->TrangThai ?? ''));
                             $trangThaiLower = mb_strtolower($trangThaiDon);
 
-                            $coTheDoiHuy = in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra']);
-                            $coTheXemVe = in_array($trangThaiLower, ['đã thanh toán', 'sắp diễn ra', 'đã check-in', 'đã checkin'], true);
+                            $coTheDoiHuy = !$choPhanHoi && in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra']);
+                            $coTheXemVe = !$choPhanHoi && in_array($trangThaiLower, ['đã thanh toán', 'sắp diễn ra', 'đã check-in', 'đã checkin'], true);
 $coTheDanhGia = in_array($trangThaiLower, ['đã check-in', 'đã checkin'], true);
                             $conDuoi2Ngay = $lich?->NgayDienRa
                                 ? \Carbon\Carbon::now()->diffInDays(\Carbon\Carbon::parse($lich->NgayDienRa), false) < 2
@@ -154,7 +157,24 @@ $coTheDanhGia = in_array($trangThaiLower, ['đã check-in', 'đã checkin'], tru
                             }
                         @endphp
 
-                        <div class="border border-gray-200 rounded-2xl p-5 hover:border-gray-300 transition">
+                        <div class="border rounded-2xl p-5 transition {{ $choPhanHoi ? 'border-red-500 bg-red-50' : 'border-gray-200 hover:border-gray-300' }}">
+                            @if($choPhanHoi)
+                                <div class="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
+                                    <p class="font-bold">Lịch của bạn đã thay đổi. Bạn có muốn đồng ý với lịch mới không?</p>
+                                    @if($lichDeXuat)
+                                        <p>{{ $lichDeXuat->NgayDienRa?->format('d/m/Y') }} · {{ substr((string) $lichDeXuat->GioBD, 0, 5) }}</p>
+                                        <p>{{ $lichDeXuat->hoatDong?->diaDiem?->TenDD }} · {{ $lichDeXuat->huongDanVien?->TenHDV }}</p>
+                                    @endif
+                                    @if($lich?->LyDoDoi)
+                                        <p>Lý do: {{ $lich->LyDoDoi }}</p>
+                                    @endif
+                                    <form class="mt-3 flex gap-2" method="POST" action="{{ route('khachhang.phan-hoi-lich', $don->MaDon) }}">
+                                        @csrf
+                                        <button class="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white" name="phan_hoi" value="dong-y" @disabled(!$lichDeXuat)>Đồng ý</button>
+                                        <button class="rounded-lg border border-red-400 bg-white px-4 py-2 font-semibold" name="phan_hoi" value="tu-choi">Từ chối</button>
+                                    </form>
+                                </div>
+                            @endif
                             <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
                                 <div class="flex flex-col sm:flex-row items-start gap-4 min-w-0 flex-1">
                                     <div class="w-full sm:w-24 h-24 rounded-xl overflow-hidden bg-stone-100 border border-stone-200/80 shrink-0 flex items-center justify-center">
@@ -240,7 +260,7 @@ $coTheDanhGia = in_array($trangThaiLower, ['đã check-in', 'đã checkin'], tru
                                             </a>
                                         @endif
 
-                                        @if($don->TrangThai === 'Chờ thanh toán')
+                                        @if(!$choPhanHoi && $don->TrangThai === 'Chờ thanh toán')
                                             <a href="{{ route('thanhtoan.show', $don->MaDon) }}"
                                                class="inline-flex items-center gap-1.5 bg-nv-red hover:bg-nv-red-dark text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
                                                 <i class="fa-regular fa-credit-card text-white/85"></i>

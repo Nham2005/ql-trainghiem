@@ -412,6 +412,10 @@ class DatLichController extends Controller
     }
     public static function capNhatVeHetHieuLuc(DonDatLich $don): DonDatLich
 {
+    if ($don->TrangThaiXacNhanDoi === 'ChoXacNhan') {
+        return $don;
+    }
+
     // Nếu đã check-in hoặc đã hủy / hoàn tiền / hoàn tất thì không đổi thành hết hiệu lực
     if ($don->TGCheckin !== null || !in_array($don->TrangThai, ['Chờ thanh toán', 'Đã thanh toán', 'Sắp diễn ra'])) {
         return $don;

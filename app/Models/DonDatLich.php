@@ -10,13 +10,36 @@ class DonDatLich extends Model
     protected $primaryKey = 'MaDon';
     public $timestamps = false;
 
-    protected $fillable = ['MaVe', 'MaKH', 'MaLich', 'MaKM', 'SLNguoiLon', 'SLTreEm', 'GiaNguoiLon', 'GiaTreEm', 'TongTien', 'ThoiGianDat', 'GhiChu', 'TGCheckin', 'LyDoHuy', 'ThoiGianTT', 'TrangThai'];
+    protected $fillable = [
+    'MaVe',
+    'MaKH',
+    'MaLich',
+    'MaLichDeXuat',
+    'TrangThaiXacNhanDoi',
+    'MaKM',
+    'SLNguoiLon',
+    'SLTreEm',
+    'GiaNguoiLon',
+    'GiaTreEm',
+    'TongTien',
+    'ThoiGianDat',
+    'GhiChu',
+    'TGCheckin',
+    'LyDoHuy',
+    'ThoiGianTT',
+    'TrangThai',
+];
 
     protected $casts = [
         'ThoiGianDat' => 'datetime',
         'TGCheckin' => 'datetime',
         'ThoiGianTT' => 'datetime',
     ];
+
+    public function lichDeXuat()
+    {
+        return $this->belongsTo(LichTraiNghiem::class, 'MaLichDeXuat', 'MaLich');
+    }
 
     public function khachHang()
     {

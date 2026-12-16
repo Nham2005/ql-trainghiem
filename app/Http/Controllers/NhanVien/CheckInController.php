@@ -131,6 +131,15 @@ class CheckInController extends Controller
      */
     private function danhGiaDieuKienCheckIn(DonDatLich $don): array
     {
+        if ($don->TrangThaiXacNhanDoi === 'ChoXacNhan') {
+            return [
+                'trang_thai' => 'chan',
+                'gio_bd' => null,
+                'gio_kt' => null,
+                'thong_bao' => 'Khách cần phản hồi lịch đề xuất trước khi check-in.',
+            ];
+        }
+
         $lich = $don->lich;
         $tBatDau = null;
         $tKetThuc = null;
