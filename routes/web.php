@@ -192,6 +192,8 @@ Route::prefix('noi-bo/quan-ly')
     ->name('quanly.')
     ->middleware(['auth:staff', EnsureUserRole::class . ':manager'])
     ->group(function (): void {
+        Route::get('ca-nhan', [TaiKhoanController::class, 'hienThiHoSo'])->name('ca-nhan.index');
+
         // Nhân viên (mockup B02): Quản lý chỉ được XEM
         Route::resource('nhan-vien', NhanVienController::class)
             ->only(['index', 'show'])

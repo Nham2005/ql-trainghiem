@@ -12,7 +12,7 @@
 @php
     $nhanVien = Auth::guard('staff')->user();
     $menu = \App\Support\MenuQuanLy::lay();
-    $linkCaNhan = route('taikhoan.hoso');
+    $linkCaNhan = route('quanly.ca-nhan.index');
     // Ngày trên thanh trên cùng, viết hoa chữ cái đầu mỗi từ: "Thứ Năm, 10/12/2026"
     $homNay = mb_convert_case(now()->translatedFormat('l'), MB_CASE_TITLE, 'UTF-8') . ', ' . now()->format('d/m/Y');
 @endphp

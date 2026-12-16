@@ -72,7 +72,9 @@
                                             <img class="anh-nho" src="{{ asset('storage/' . $bai->HinhAnh) }}" alt="">
                                         @endif
                                         <div>
-                                            <strong>{{ $bai->TenTT }}</strong>
+                                            <a href="{{ route('quanly.tin-tuc.show', $bai) }}" style="text-decoration: none; color: inherit;">
+                                                <strong>{{ $bai->TenTT }}</strong>
+                                            </a>
                                             <span class="nho">{{ \Illuminate\Support\Str::limit(strip_tags($bai->NoiDung), 90) }}</span>
                                         </div>
                                     </div>

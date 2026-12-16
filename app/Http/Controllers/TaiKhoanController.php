@@ -37,12 +37,18 @@ class TaiKhoanController extends Controller
             'quản lý' => 'manager',
             default => 'employee',
         };
-
-        // Chèn thêm 5 dòng này ngay trước dòng return view('trang-tong-quan.ho-so', [
         if ($roleKey === 'employee') {
             return view('nhan-vien.ho-so', [
                 'nguoiDung' => $staff,
             ]);
+        }
+
+        if ($roleKey === 'admin') {
+            return view('quan-tri.ho-so', ['nguoiDung' => $staff]);
+        }
+
+        if ($roleKey === 'manager') {
+            return view('quan-ly.tai-khoan.ho-so', ['nguoiDung' => $staff]);
         }
 
         return view('trang-tong-quan.ho-so', [
