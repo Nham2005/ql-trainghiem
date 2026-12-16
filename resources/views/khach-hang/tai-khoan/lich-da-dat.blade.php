@@ -249,10 +249,19 @@ $coTheDanhGia = in_array($trangThaiLower, ['đã check-in', 'đã checkin'], tru
                                         @endif
 
                                         @if($coTheDoiHuy)
-                                            <button type="button" onclick="moModal('modal-doi-{{ $don->MaDon }}')"
-                                                    class="border border-stone-200 hover:border-stone-300 text-stone-700 px-3 py-1.5 rounded-lg text-xs font-medium transition">
-                                                Đổi lịch
-                                            </button>
+                                            @if($conDuoi2Ngay)
+                                                <button type="button"
+                                                        disabled
+                                                        title="Không thể đổi lịch khi còn dưới 2 ngày trước ngày diễn ra"
+                                                        class="border border-gray-200 bg-gray-100 text-gray-400 px-3 py-1.5 rounded-lg text-xs font-medium opacity-60 cursor-not-allowed">
+                                                    Đổi lịch
+                                                </button>
+                                            @else
+                                                <button type="button" onclick="moModal('modal-doi-{{ $don->MaDon }}')"
+                                                        class="border border-stone-200 hover:border-stone-300 text-stone-700 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                                    Đổi lịch
+                                                </button>
+                                            @endif
 
                                             @if($khongDuocHuy)
                                                 <button type="button"

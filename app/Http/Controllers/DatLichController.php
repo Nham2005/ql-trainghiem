@@ -178,9 +178,13 @@ class DatLichController extends Controller
         $vnp_Url        = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
         $vnp_Returnurl  = route('thanhtoan.vnpay.return');
 
-        $vnp_TxnRef    = $don->MaDon . '_' . time(); // Mã giao dịch duy nhất
-        $vnp_OrderInfo = 'Thanh toan ve trai nghiem ' . $don->MaVe;
-        $vnp_Amount    = (int) $don->TongTien * 100; // VNPay tính theo đơn vị đồng * 100
+        $maVe = $don->MaVe ?: ('NV-' . $don->MaDon);
+        $tenHD = $don->lich?->hoatDong?->TenTN ?? '';
+        $tenHDSach = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z0-9 ]/', '', \Illuminate\Support\Str::ascii($tenHD))));
+
+        $vnp_TxnRef    = $maVe . '_' . time(); 
+        $vnp_OrderInfo = 'Thanh toan ve ' . $maVe;
+        $vnp_Amount    = (int) $don->TongTien * 100; 
         $vnp_Locale    = 'vn';
         $vnp_IpAddr    = $request->ip();
 
@@ -222,15 +226,23 @@ class DatLichController extends Controller
     // Nhận kết quả VNPay trả về sau khi khách thanh toán xong
    public function ketQuaVNPay(Request $request)
     {
-        $vnp_TxnRef = $request->get('vnp_TxnRef'); // Dạng: MaDon_timestamp
-        $maDon = explode('_', (string) $vnp_TxnRef)[0];
-        $don = DonDatLich::find($maDon);
+        $vnp_TxnRef = (string) $request->get('vnp_TxnRef', ''); // Dạng: NV-20261211-FYKN_timestamp
+        $maVe = str_contains($vnp_TxnRef, '_')
+            ? substr($vnp_TxnRef, 0, strrpos($vnp_TxnRef, '_'))
+            : $vnp_TxnRef;
+
+        $don = DonDatLich::where('MaVe', $maVe)
+            ->orWhere(function ($q) use ($maVe) {
+                if (str_starts_with($maVe, 'NV-')) {
+                    $q->where('MaDon', (int) substr($maVe, 3));
+                }
+            })
+            ->first();
 
         if (!$don) {
             return redirect()->route('khachhang.dondat')->with('loi', 'Không tìm thấy đơn đặt lịch!');
         }
 
-        // Mã '00' là giao dịch thành công trên VNPay
         // Mã '00' là giao dịch thành công trên VNPay
         if ($request->get('vnp_ResponseCode') === '00') {
             $don->TrangThai = 'Đã thanh toán';

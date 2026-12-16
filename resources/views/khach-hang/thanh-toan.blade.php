@@ -49,12 +49,7 @@
                     </div>
                     <p class="text-xs text-gray-500 leading-relaxed mb-4">
                         Chuyển hướng sang cổng thanh toán trực tuyến VNPay. Hỗ trợ thẻ ATM nội địa, thẻ quốc tế và ví VNPay.
-                    </p>
-                    <div class="bg-gray-50 rounded-xl p-3 text-[11px] text-gray-500 space-y-1 mb-4">
-                        <strong class="text-gray-700 block">Thông tin thẻ test VNPay Sandbox:</strong>
-                        <span>Ngân hàng: <strong>NCB</strong> | Số thẻ: <strong>9704198526191432198</strong></span><br>
-                        <span>Tên chủ thẻ: <strong>NGUYEN VAN A</strong> | Ngày PH: <strong>07/15</strong> | OTP: <strong>123456</strong></span>
-                    </div>
+</p>
                 </div>
 
                 <form action="{{ route('thanhtoan.vnpay', $don->MaDon) }}" method="POST">
@@ -65,16 +60,28 @@
                 </form>
             </div>
 
-            <!-- Cách 2: Chuyển khoản nhanh VietQR -->
+          <!-- Cách 2: Chuyển khoản nhanh VietQR -->
             <div class="border border-gray-200 rounded-2xl p-5 flex flex-col justify-between text-center">
                 <div>
                     <span class="font-bold text-base text-nv-red block mb-1">Quét mã VietQR ngân hàng</span>
                     <p class="text-xs text-gray-500 mb-3">Mở ứng dụng ngân hàng hoặc MoMo để quét mã bên dưới</p>
 
                     @php
-                        $qrUrl = "https://img.vietqr.io/image/MB-0912345678-compact2.png?amount=" . (int)$don->TongTien . "&addInfo=" . urlencode($don->MaVe);
+                        $maNganHang = 'TPB'; // Mã VietQR của TPBank
+                        $soTaiKhoan = '12428072005';
+                        $maVe = $don->MaVe ?: ('NV-' . $don->MaDon);
+                        $soTien = (int) $don->TongTien;
+
+                        $qrUrl = "https://img.vietqr.io/image/{$maNganHang}-{$soTaiKhoan}-compact2.png?amount={$soTien}&addInfo=" . urlencode($maVe);
                     @endphp
-                    <img src="{{ $qrUrl }}" alt="Mã QR thanh toán" class="w-44 h-44 mx-auto rounded-xl border border-gray-100 mb-3">
+
+                    <img src="{{ $qrUrl }}"
+                        alt="Mã QR thanh toán {{ $maVe }}"
+                        class="w-44 h-44 mx-auto rounded-xl border border-gray-100 mb-2">
+
+                    <p class="text-[11px] text-gray-600 mb-3">
+                        Nội dung chuyển khoản: <strong class="text-gray-900">{{ $maVe }}</strong>
+                    </p>
                 </div>
 
                 <form action="{{ route('thanhtoan.qr', $don->MaDon) }}" method="POST">
