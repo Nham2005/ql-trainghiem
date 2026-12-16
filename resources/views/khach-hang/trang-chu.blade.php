@@ -5,7 +5,8 @@
 @section('content')
 
 <!-- ================= 1. HERO BANNER + FORM TÌM KIẾM ================= -->
-<section class="relative bg-gradient-to-r from-[#5A1214] via-[#8B1E1E] to-[#4A0E10] text-white py-14 md:py-24">
+<section class="relative overflow-hidden text-white py-14 md:py-24"
+         style="background: url('{{ asset('css/trong-dong.svg') }}') no-repeat right -110px center / 620px 620px, linear-gradient(to right, #5A1214, #8B1E1E, #4A0E10);">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="max-w-2xl">
             <span class="inline-block text-nv-gold text-xs font-semibold tracking-widest uppercase mb-3">

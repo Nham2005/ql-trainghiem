@@ -1,8 +1,7 @@
 @php
-    $nhanVien = Auth::guard('staff')->user();
-    $homNay = mb_convert_case(now()->translatedFormat('l'), MB_CASE_TITLE, 'UTF-8') . ', ' . now()->format('d/m/Y');
+    $nhanVien = Auth::guard('staff')->user();$homNay = mb_convert_case(now()->translatedFormat('l'), MB_CASE_TITLE, 'UTF-8') . ', ' . now()->format('d/m/Y');
 
-    // Menu bám sát 4 chức năng của Nhân viên; tự gỡ nhãn "Sắp có" ngay khi cậu thêm route tương ứng
+    // Menu bám sát các chức năng của Nhân viên; tự gỡ nhãn "Sắp có" ngay khi thêm route tương ứng
     $menuNhanVien = [
         [
             'tieu_de' => 'BÀN LÀM VIỆC',
@@ -44,6 +43,17 @@
                 ],
             ],
         ],
+        [
+            'tieu_de' => 'TÀI KHOẢN',
+            'muc' => [
+                [
+                    'nhan' => 'Tài khoản cá nhân',
+                    'route' => 'taikhoan.hoso',
+                    'active' => 'taikhoan.*',
+                    'svg' => '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+                ],
+            ],
+        ],
     ];
 @endphp
 <!DOCTYPE html>
@@ -56,6 +66,71 @@
 
     @include('thanh-phan-chung.font-chu')
     <link rel="stylesheet" href="{{ asset('css/quan-ly.css') }}">
+
+    <style>
+        /* 1. Chống tràn ngang toàn trang trên điện thoại */
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        @media (max-width: 768px) {
+            /* 2. Ép tất cả popup/modal (kể cả khung camera Check-in QR) nằm gọn trong màn hình */
+            [id*="modal" i] > div,
+            [class*="modal-box" i],
+            [class*="modal-content" i],
+            [class*="dialog" i] {
+                width: 100% !important;
+                max-width: calc(100vw - 24px) !important;
+                max-height: 90vh !important;
+                overflow-y: auto !important;
+                margin-left: auto !important;
+                margin-right: auto !important;
+                box-sizing: border-box !important;
+            }
+
+            /* Khung camera quét QR bên trong modal Check-in tự co theo chiều rộng hộp thoại */
+            #reader,
+            #qr-reader,
+            #qr-reader__scan_region,
+            #reader video,
+            #qr-reader video {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+            }
+
+            /* 3. Tự động cho phép cuộn ngang gọn gàng với mọi bảng danh sách (Check-in, Hoàn tiền, Đánh giá...) */
+            main table,
+            .nv-card table,
+            table {
+                display: block;
+                width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                white-space: nowrap;
+            }
+
+            /* 4. Làm gọn thanh điều hướng cuộn ngang & thanh thông tin nhân viên phía trên */
+            nav,
+            [class*="nav-scroll"],
+            [class*="sidebar-nav"] {
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+            nav::-webkit-scrollbar {
+                display: none;
+            }
+
+            /* Gọn chữ ngày tháng và tên nhân viên ở thanh trắng phía trên */
+            header [class*="date"],
+            .topbar-date {
+                font-size: 11px !important;
+                line-height: 1.3 !important;
+            }
+        }
+    </style>
+
     @stack('styles')
 </head>
 <body class="ql">
@@ -83,11 +158,6 @@
                 @endforeach
             @endforeach
         </nav>
-
-        <a class="ql-ho-tro" href="{{ route('home') }}" target="_blank">
-            @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'ho-tro'])
-            <span><strong>Trang chủ Nét Việt</strong><small>Mở giao diện khách hàng</small></span>
-        </a>
     </aside>
 
     <div class="ql-main">
@@ -187,5 +257,74 @@
     </script>
 
     @stack('scripts')
-</body>
-</html>
+
+    <style>
+        /* Trên máy tính: giữ nguyên cấu trúc sidebar gốc */
+        .nv-staff-top-row {
+            display: contents;
+        }
+        .nv-staff-burger {
+            display: none;
+        }
+
+        @media (max-width: 991px) {
+            /* Hàng trên cùng của mobile: cụm Logo + chữ Nét Việt giữ nguyên bên trái, nút 3 gạch nằm bên phải */
+            .nv-staff-top-row {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                width: 100% !important;
+                gap: 12px;
+            }
+
+            /* Giữ icon tròn và chữ Nét Việt sát cạnh nhau như ban đầu */
+            .nv-staff-top-row > :first-child {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: flex-start !important;
+                gap: 10px !important;
+                width: auto !important;
+                flex: 0 1 auto !important;
+                margin: 0 !important;
+            }
+
+            .nv-staff-burger {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                background: rgba(255, 255, 255, 0.12);
+                color: #ffffff;
+                cursor: pointer;
+                flex-shrink: 0;
+                margin-left: auto;
+                transition: background 0.2s ease;
+            }
+            .nv-staff-burger:hover {
+                background: rgba(255, 255, 255, 0.22);
+            }
+
+            /* Ẩn danh sách chức năng khi chưa bấm 3 gạch */
+            aside nav,
+            .sidebar nav {
+                display: none !important;
+            }
+
+            /* Xổ dọc danh sách chức năng khi bấm mở */
+            aside.is-menu-open nav,
+            .sidebar.is-menu-open nav {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 6px !important;
+                width: 100% !important;
+                margin-top: 14px !important;
+                padding-top: 12px !important;
+                border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+                overflow: visible !important;
+            }
+
+            aside.is-menu-open nav a
