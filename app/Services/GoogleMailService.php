@@ -25,7 +25,12 @@ class GoogleMailService
         }
     }
 
-    public function sendScheduleEmail(LichTraiNghiem $schedule): void
+    public function sendScheduleEmail(
+        LichTraiNghiem $schedule,
+        string $recipientEmail,
+        string $recipientName,
+        string $recipientRole,
+    ): void
     {
         $this->assertConfigured();
         $schedule->loadMissing(['hoatDong', 'huongDanVien', 'nhanVien']);
@@ -33,7 +38,10 @@ class GoogleMailService
         try {
             Mail::mailer('schedule')->send(new LichMoiMail(
                 $schedule,
-                (string) config('mail.mailers.schedule.username')
+                (string) config('mail.mailers.schedule.username'),
+                $recipientEmail,
+                $recipientName,
+                $recipientRole,
             ));
         } catch (TransportExceptionInterface $exception) {
             throw new GoogleMailException('Gmail SMTP không gửi được thư. Hãy kiểm tra địa chỉ Gmail và App Password.', 0, $exception);

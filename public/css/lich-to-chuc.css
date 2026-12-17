@@ -274,34 +274,6 @@
 }
 .tp-xoa:hover { background: var(--do-nhat); color: var(--do); }
 
-/* ── Toast thông báo góc phải ── */
-.toast-thongbao {
-    position: fixed;
-    top: 24px; right: 24px;
-    z-index: 9999;
-    display: flex; align-items: center; gap: 10px;
-    padding: 14px 16px;
-    border-radius: 10px;
-    box-shadow: 0 8px 28px rgba(43,26,24,.18);
-    font-size: 14px; font-weight: 500;
-    max-width: 380px;
-    animation: toast-vao .25s ease;
-}
-.toast-ok  { background: #f0faf3; border: 1.5px solid #2f7a45; color: #1e5c33; }
-.toast-loi { background: var(--do-nhat); border: 1.5px solid var(--do); color: var(--do-dam); }
-.toast-thongbao svg { width: 18px; height: 18px; flex-shrink: 0; }
-.toast-thongbao span { flex: 1; }
-.toast-dong {
-    background: none; border: none; cursor: pointer;
-    font-size: 18px; line-height: 1; color: inherit;
-    opacity: .6; padding: 0 2px;
-}
-.toast-dong:hover { opacity: 1; }
-@keyframes toast-vao {
-    from { opacity: 0; transform: translateX(30px); }
-    to   { opacity: 1; transform: translateX(0); }
-}
-
 /* ════════════════════════════════════════
    TRANG CHI TIẾT LỊCH TỔ CHỨC
    ════════════════════════════════════════ */
@@ -446,6 +418,11 @@
     font-size: 13px !important; color: var(--chu-phu) !important;
 }
 .modal-xoa-canh-bao svg { width: 15px; height: 15px; flex-shrink: 0; }
+.modal-xoa-canh-bao--block {
+    padding: 10px 12px;
+    border: 1px solid var(--do); border-radius: 8px;
+    background: var(--do-nhat); color: var(--do-dam) !important;
+}
 
 .modal-xoa-footer {
     display: flex; justify-content: flex-end; gap: 10px;

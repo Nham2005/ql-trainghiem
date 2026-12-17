@@ -128,15 +128,23 @@
     line-height: 1.15;
 }
 
-.nv-ticket-brand strong {
+.nv-ticket-brand img {
     display: block;
-    font-size: 15px;
-    color: #fef08a;
+    width: 60px;
+    height: 54px;
+    border-radius: 50%;
+    background: #fffaf2;
+    object-fit: contain;
 }
 
 .nv-ticket-brand small {
-    font-size: 9px;
-    letter-spacing: 0.08em;
+    display: flex;
+    flex-direction: column;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.7;
     color: #fde68a;
 }
 

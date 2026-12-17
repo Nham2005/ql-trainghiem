@@ -447,7 +447,7 @@
         <button type="button" class="nv-modal-close" id="closeAuthModal" aria-label="Đóng">&times;</button>
 
         <div style="text-align: center; margin-bottom: 16px;">
-            <span style="display: inline-flex; width: 42px; height: 42px; border-radius: 50%; background: #9E1B1B; color: #FDE68A; font-family: Georgia, serif; font-weight: bold; align-items: center; justify-content: center; margin-bottom: 8px;">NV</span>
+            <img src="{{ asset('images/logo.png') }}" alt="Nét Việt" style="display:block;width:52px;height:46px;object-fit:contain;margin:0 auto 8px;border-radius:50%;background:#fffaf2;">
             <h3 style="margin: 0; font-family: Georgia, serif; font-size: 20px; color: #1C1917;">Lưu trải nghiệm yêu thích</h3>
             <p style="margin: 6px 0 0; font-size: 13.5px; color: #78716C;">Vui lòng đăng nhập hoặc tạo tài khoản để lưu và ghim trải nghiệm lên đầu.</p>
         </div>

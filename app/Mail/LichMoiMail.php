@@ -17,13 +17,16 @@ class LichMoiMail extends Mailable
     public function __construct(
         public LichTraiNghiem $lich,
         public string $senderEmail,
+        public string $recipientEmail,
+        public string $recipientName,
+        public string $recipientRole,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
             from: new Address($this->senderEmail, 'Nét Việt'),
-            to: [$this->lich->huongDanVien->Email],
+            to: [$this->recipientEmail],
             subject: 'Thông báo lịch trải nghiệm mới - Nét Việt',
         );
     }
@@ -32,6 +35,10 @@ class LichMoiMail extends Mailable
     {
         return new Content(
             view: 'thu-dien-tu.lich-moi',
+            with: [
+                'recipientName' => $this->recipientName,
+                'recipientRole' => $this->recipientRole,
+            ],
         );
     }
 }

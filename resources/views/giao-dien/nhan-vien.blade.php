@@ -134,10 +134,11 @@
     @stack('styles')
 </head>
 <body class="ql">
+    @include('tai-khoan.thanh-phan.toast-thanh-cong', ['message' => session('auth_toast')])
     <aside class="ql-sidebar">
         <a class="ql-brand" href="{{ route('employee.dashboard') }}">
-            <span class="ql-brand-seal">✦</span>
-            <span><strong>Nét Việt</strong><small>TRẢI NGHIỆM LÀNG NGHỀ</small></span>
+            <img class="ql-brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt">
+            <span class="ql-brand-copy"><small>TRẢI NGHIỆM</small><small>VĂN HÓA</small></span>
         </a>
 
         <nav class="ql-nav" aria-label="Menu nhân viên" style="margin-top: 60px;">

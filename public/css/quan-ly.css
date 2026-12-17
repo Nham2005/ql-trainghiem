@@ -54,15 +54,9 @@ a { color: inherit; }
     background-attachment: local, scroll;
     color: #fff;
 }
-.ql-brand { display: flex; align-items: center; gap: 11px; margin: 0 6px; text-decoration: none; }
-.ql-brand-seal {
-    display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px;
-    border: 2px solid #f0c75a; border-radius: 50%;
-    background: radial-gradient(circle, #ffe7a6 0 35%, #e0a526 37% 70%, #f6d27a 72%);
-    color: #8a5a00; font-size: 18px;
-}
-.ql-brand strong { display: block; font-family: var(--font-tieu-de); font-size: 24px; font-weight: 600; line-height: 1; }
-.ql-brand small { display: block; margin-top: 4px; color: #f4d58a; font-size: 9px; font-weight: 700; letter-spacing: 1.6px; }
+.ql-brand { display: flex; align-items: center; gap: 12px; margin: 0 6px; text-decoration: none; }
+.ql-brand-logo { display: block; flex: 0 0 64px; width: 64px; height: 58px; object-fit: contain; }
+.ql-brand small { display: block; color: #f4d58a; font-family: var(--font-chu); font-size: 14px; font-weight: 600; letter-spacing: normal; line-height: 1.7; }
 .ql-badge {
     display: inline-block; margin: 14px 6px 0; padding: 4px 10px; border-radius: 6px;
     background: #ffffff1f; color: #ffe2a0; font-size: 11px; font-weight: 700; letter-spacing: .4px;
@@ -310,6 +304,33 @@ a { color: inherit; }
 .alert.warn { border-color: #f2dca0; background: #fff8e6; color: #7a5600; }
 .alert.info { border-color: #c6d8f2; background: #eff5ff; color: #234f86; }
 .flash { margin-bottom: 18px; animation: hien-ra .3s ease; }
+
+.toast-thongbao {
+    position: fixed;
+    top: 24px; right: 24px;
+    z-index: 9999;
+    display: flex; align-items: center; gap: 10px;
+    width: min(380px, calc(100vw - 32px));
+    padding: 14px 16px;
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(43,26,24,.18);
+    font-size: 14px; font-weight: 500;
+    animation: toast-vao .25s ease;
+}
+.toast-ok { background: #f0faf3; border: 1.5px solid #2f7a45; color: #1e5c33; }
+.toast-loi { background: var(--do-nhat); border: 1.5px solid var(--do); color: var(--do-dam); }
+.toast-thongbao svg { width: 18px; height: 18px; flex-shrink: 0; }
+.toast-thongbao span { flex: 1; }
+.toast-dong {
+    background: none; border: none; cursor: pointer;
+    font-size: 18px; line-height: 1; color: inherit;
+    opacity: .6; padding: 0 2px;
+}
+.toast-dong:hover { opacity: 1; }
+@keyframes toast-vao {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
 @keyframes hien-ra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 .xem-truoc { padding: 14px 16px; border: 1px solid #f2dca0; border-radius: 10px; background: #fff8e6; color: #6b4d00; font-size: 13.5px; }

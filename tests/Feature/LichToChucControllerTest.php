@@ -74,6 +74,13 @@ class LichToChucControllerTest extends TestCase
             $table->integer('MaDM')->nullable();
             $table->integer('MaDD')->nullable();
         });
+        Schema::create('dia_diem', function (Blueprint $table): void {
+            $table->increments('MaDD');
+            $table->string('TenTinh', 50);
+            $table->string('TenDD', 150);
+            $table->text('MoTa')->nullable();
+            $table->string('HinhAnh')->nullable();
+        });
         Schema::create('lich_trai_nghiem', function (Blueprint $table): void {
             $table->increments('MaLich');
             $table->date('NgayDienRa');
@@ -95,6 +102,8 @@ class LichToChucControllerTest extends TestCase
             $table->increments('MaDon');
             $table->integer('MaKH');
             $table->integer('MaLich');
+            $table->unsignedInteger('MaLichDeXuat')->nullable();
+            $table->string('TrangThaiXacNhanDoi', 30)->nullable();
             $table->integer('SLNguoiLon')->default(1);
             $table->integer('SLTreEm')->default(0);
             $table->string('TrangThai', 30);
@@ -129,6 +138,7 @@ class LichToChucControllerTest extends TestCase
         Schema::dropIfExists('khach_hang');
         Schema::dropIfExists('lich_trai_nghiem');
         Schema::dropIfExists('hd_trai_nghiem');
+        Schema::dropIfExists('dia_diem');
         Schema::dropIfExists('huong_dan_vien');
         Schema::dropIfExists('nhan_vien');
         Schema::dropIfExists('vai_tro');
@@ -138,26 +148,38 @@ class LichToChucControllerTest extends TestCase
 
     public function test_creating_schedule_emails_the_assigned_guide(): void
     {
+        $recipients = [];
         $mailer = Mockery::mock(Mailer::class);
         $mailer->shouldReceive('send')
-            ->once()
-            ->withArgs(function (LichMoiMail $message): bool {
+            ->twice()
+            ->withArgs(function (LichMoiMail $message) use (&$recipients): bool {
                 $envelope = $message->envelope();
+                $recipients[$message->recipientEmail] = $message->recipientRole;
 
                 return $message->senderEmail === 'manager@gmail.com'
                     && $envelope->from->address === 'manager@gmail.com'
-                    && $envelope->hasTo('guide@example.com')
-                    && str_contains(view('thu-dien-tu.lich-moi', ['lich' => $message->lich])->render(), 'Trải nghiệm văn hóa');
+                    && $envelope->hasTo($message->recipientEmail)
+                    && str_contains(view('thu-dien-tu.lich-moi', [
+                        'lich' => $message->lich,
+                        'recipientName' => $message->recipientName,
+                        'recipientRole' => $message->recipientRole,
+                    ])->render(), 'Trải nghiệm văn hóa');
             });
         Mail::shouldReceive('mailer')
-            ->once()
+            ->twice()
             ->with('schedule')
             ->andReturn($mailer);
 
         $this->actingAs($this->manager, 'staff')
             ->post(route('quanly.lich-to-chuc.store'), $this->scheduleData())
-            ->assertRedirect(route('quanly.lich-to-chuc.index'));
+            ->assertRedirect(route('quanly.lich-to-chuc.index'))
+            ->assertSessionHas('toast_ok', 'Đã thêm lịch tổ chức mới và gửi email cho hướng dẫn viên, nhân viên phụ trách.');
 
+        ksort($recipients);
+        $this->assertSame([
+            'employee@example.com' => 'Nhân viên phụ trách',
+            'guide@example.com' => 'Hướng dẫn viên',
+        ], $recipients);
         $this->assertDatabaseCount('lich_trai_nghiem', 1);
     }
 
@@ -167,7 +189,8 @@ class LichToChucControllerTest extends TestCase
         $mailer = Mockery::mock(Mailer::class);
         $mailer->shouldReceive('send')
             ->once()
-            ->withArgs(fn (LichMoiMail $message): bool => $message->envelope()->hasTo('guide@example.com'));
+            ->withArgs(fn (LichMoiMail $message): bool => $message->envelope()->hasTo('guide@example.com')
+                && $message->recipientRole === 'Hướng dẫn viên');
         Mail::shouldReceive('mailer')
             ->once()
             ->with('schedule')
@@ -395,6 +418,102 @@ class LichToChucControllerTest extends TestCase
         ]);
     }
 
+    public function test_schedule_with_active_bookings_cannot_be_deleted_when_proposal_columns_are_missing(): void
+    {
+        $schedule = $this->createSchedule($this->guide, $this->employee);
+        $customer = $this->createCustomer('customer@example.com');
+        $this->createBooking($customer, $schedule, 'Đã thanh toán');
+        Schema::table('don_dat_lich', function (Blueprint $table): void {
+            $table->dropColumn(['MaLichDeXuat', 'TrangThaiXacNhanDoi']);
+        });
+
+        $this->actingAs($this->manager, 'staff')
+            ->from(route('quanly.lich-to-chuc.index'))
+            ->delete(route('quanly.lich-to-chuc.destroy', $schedule))
+            ->assertRedirect(route('quanly.lich-to-chuc.index'))
+            ->assertSessionHas('error', "Không thể xóa lịch #{$schedule->MaLich} vì đã có khách đặt lịch.");
+
+        $this->assertDatabaseHas('lich_trai_nghiem', ['MaLich' => $schedule->MaLich]);
+    }
+
+    public function test_calendar_shows_an_in_app_warning_for_schedules_with_bookings(): void
+    {
+        $schedule = $this->createSchedule($this->guide, $this->employee);
+        $customer = $this->createCustomer('customer@example.com');
+        $this->createBooking($customer, $schedule, 'Đã thanh toán');
+
+        $this->actingAs($this->manager, 'staff')
+            ->get(route('quanly.lich-to-chuc.index'))
+            ->assertOk()
+            ->assertSee('"co_don":true', false)
+            ->assertSee('pp-btn-chi-tiet', false)
+            ->assertSee('url_chi_tiet', false)
+            ->assertSee('Không thể xóa lịch này vì đã có khách đặt lịch.', false)
+            ->assertDontSee("confirm('Xóa lịch này?')", false);
+
+        $this->get(route('quanly.lich-to-chuc.index', ['xem' => 'bang']))
+            ->assertOk()
+            ->assertSee('data-co-don="1"', false);
+    }
+
+    public function test_schedule_flash_messages_render_as_corner_toasts(): void
+    {
+        $this->actingAs($this->manager, 'staff')
+            ->withSession(['toast_ok' => 'Đã thêm lịch tổ chức mới.'])
+            ->get(route('quanly.lich-to-chuc.index'))
+            ->assertOk()
+            ->assertSee('id="toast-thongbao" class="toast-thongbao toast-ok"', false)
+            ->assertSee('Đã thêm lịch tổ chức mới.')
+            ->assertDontSee('class="alert success flash"', false);
+
+        $this->withSession(['toast_loi' => 'Không thể lưu lịch.'])
+            ->get(route('quanly.lich-to-chuc.create'))
+            ->assertOk()
+            ->assertSee('class="toast-thongbao toast-loi"', false)
+            ->assertSee('Không thể lưu lịch.');
+    }
+
+    public function test_filtering_schedule_list_preserves_list_view_mode(): void
+    {
+        $this->actingAs($this->manager, 'staff')
+            ->get(route('quanly.lich-to-chuc.index', [
+                'xem' => 'bang',
+                'trang_thai' => 'Đã dời',
+            ]))
+            ->assertOk()
+            ->assertSee('id="form-loc"', false)
+            ->assertSee('name="xem" value="bang"', false)
+            ->assertSee('name="trang_thai" value="Đã dời"', false)
+            ->assertSee('data-value="Đã dời"', false);
+    }
+
+    public function test_calendar_status_filter_includes_moved_status(): void
+    {
+        $this->actingAs($this->manager, 'staff')
+            ->get(route('quanly.lich-to-chuc.index', ['trang_thai' => 'Đã dời']))
+            ->assertOk()
+            ->assertSee('data-value="Đã dời"', false)
+            ->assertSee('class="cus-select__label">Đã dời</span>', false);
+    }
+
+    public function test_location_flash_messages_render_as_corner_toasts_without_inline_alerts(): void
+    {
+        $this->actingAs($this->manager, 'staff')
+            ->withSession(['status' => 'Đã thêm địa điểm "Làng nghề".'])
+            ->get(route('quanly.dia-diem.index'))
+            ->assertOk()
+            ->assertSee('id="toast-thongbao" class="toast-thongbao toast-ok"', false)
+            ->assertSee('Đã thêm địa điểm "Làng nghề".')
+            ->assertDontSee('class="alert success flash"', false);
+
+        $this->withSession(['loi' => 'Không thể xóa địa điểm.'])
+            ->get(route('quanly.dia-diem.index'))
+            ->assertOk()
+            ->assertSee('class="toast-thongbao toast-loi"', false)
+            ->assertSee('Không thể xóa địa điểm.')
+            ->assertDontSee('class="alert error flash"', false);
+    }
+
     public function test_schedule_without_active_bookings_can_be_cancelled(): void
     {
         $schedule = $this->createSchedule($this->guide, $this->employee);
@@ -474,6 +593,43 @@ class LichToChucControllerTest extends TestCase
             1,
             DB::table('don_dat_lich')->where('TrangThai', 'Đã hủy')->where('MaLich', $oldSchedule->MaLich)->count()
         );
+    }
+
+    public function test_calendar_counts_pending_transfer_seats_and_shows_the_replacement_date(): void
+    {
+        $oldSchedule = $this->createSchedule($this->guide, $this->employee);
+        $newSchedule = $this->createSchedule($this->guide, $this->employee);
+        $oldDate = today()->startOfMonth()->addDays(1);
+        $newDate = today()->startOfMonth()->addDays(2);
+        $oldSchedule->update([
+            'NgayDienRa' => $oldDate->toDateString(),
+            'SoChoToiDa' => 20,
+            'TrangThai' => 'Đã dời',
+            'MaLichMoi' => $newSchedule->MaLich,
+        ]);
+        $newSchedule->update([
+            'NgayDienRa' => $newDate->toDateString(),
+            'SoChoToiDa' => 15,
+        ]);
+
+        $customer = $this->createCustomer('customer@example.com');
+        $this->createBooking($customer, $oldSchedule, 'Đã thanh toán', 6);
+        DB::table('don_dat_lich')
+            ->where('MaLich', $oldSchedule->MaLich)
+            ->update([
+                'MaLichDeXuat' => $newSchedule->MaLich,
+                'TrangThaiXacNhanDoi' => 'ChoXacNhan',
+            ]);
+
+        $this->actingAs($this->manager, 'staff')
+            ->get(route('quanly.lich-to-chuc.index', [
+                'thang' => today()->month,
+                'nam' => today()->year,
+            ]))
+            ->assertOk()
+            ->assertSee('6/15 chỗ')
+            ->assertSee('6 chỗ chờ xác nhận')
+            ->assertSee('Sang '.$newSchedule->NgayDienRa->format('d/m/Y'));
     }
 
     public function test_reschedule_mail_failure_is_reported_after_schedule_move(): void

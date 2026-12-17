@@ -185,31 +185,36 @@
     function parseYMD(s) { var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
     function pad(n) { return n<10?'0'+n:String(n); }
 
-    // Tự đóng toast sau 4 giây
-    var toast = document.getElementById('toast-thongbao');
-    if (toast) {
-        setTimeout(function () {
-            toast.style.transition = 'opacity .4s, transform .4s';
-            toast.style.opacity = '0';
-            toast.style.transform = 'translateX(30px)';
-            setTimeout(function () { toast.remove(); }, 400);
-        }, 4000);
-    }
-
     /* ── Modal xác nhận xóa ── */
     var _formDangXoa = null;
 
     window.moModalXoa = function (btn) {
         var form  = btn.closest('.form-xoa-lich');
         var ma    = form ? form.dataset.ma : '';
-        _formDangXoa = form;
+        var coDon = form && form.dataset.coDon === '1';
 
         var overlay = document.getElementById('modal-xoa');
         var lblMa   = document.getElementById('modal-xoa-ma');
         var btnXN   = document.getElementById('modal-xoa-btn-xac-nhan');
+        var tieuDe  = document.getElementById('modal-xoa-title');
+        var prompt  = document.getElementById('modal-xoa-prompt');
+        var canhBao = document.getElementById('modal-xoa-canh-bao');
+        var noiDung = document.getElementById('modal-xoa-canh-bao-text');
+        var btnHuy  = document.getElementById('modal-xoa-cancel');
 
         if (!overlay) return;
+        _formDangXoa = coDon ? null : form;
         if (lblMa) lblMa.textContent = '#' + ma;
+        if (tieuDe) tieuDe.textContent = coDon ? 'Không thể xóa lịch' : 'Xóa lịch tổ chức';
+        if (prompt) prompt.style.display = coDon ? 'none' : '';
+        if (canhBao) canhBao.classList.toggle('modal-xoa-canh-bao--block', coDon);
+        if (noiDung) {
+            noiDung.textContent = coDon
+                ? 'Không thể xóa lịch này vì đã có khách đặt lịch.'
+                : 'Thao tác này không thể hoàn tác.';
+        }
+        if (btnXN) btnXN.style.display = coDon ? 'none' : '';
+        if (btnHuy) btnHuy.textContent = coDon ? 'Đóng' : 'Hủy bỏ';
         overlay.classList.add('hien');
         overlay.setAttribute('aria-hidden', 'false');
         if (btnXN) {

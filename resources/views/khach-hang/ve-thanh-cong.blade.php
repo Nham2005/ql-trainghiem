@@ -78,11 +78,8 @@
             <div class="nv-ticket-main">
                 <div class="nv-ticket-banner">
                     <div class="nv-ticket-brand">
-                        <span>✦</span>
-                        <div>
-                            <strong>Nét Việt</strong>
-                            <small>TRẢI NGHIỆM LÀNG NGHỀ</small>
-                        </div>
+                        <img src="{{ asset('images/logo.png') }}" alt="Nét Việt">
+                        <small><span>TRẢI NGHIỆM</span><span>VĂN HÓA</span></small>
                     </div>
                     <div class="nv-ticket-code-box">
                         <span>VÉ ĐIỆN TỬ</span>

@@ -14,7 +14,7 @@
 @section('content')
     <section class="customer-hero">
         <div class="hero-copy"><span class="eyebrow">TRẢI NGHIỆM VĂN HÓA</span><h1>Chào {{ $name }}!</h1><p>Khám phá những câu chuyện làng nghề và lưu lại trải nghiệm đáng nhớ cùng Nét Việt.</p></div>
-        <div class="hero-medallion" aria-hidden="true">✦<small>NÉT VIỆT</small></div>
+        <img class="hero-medallion" src="{{ asset('images/logo.png') }}" alt="Nét Việt">
     </section>
 
     <section class="stats-grid stats-grid--three customer-stats" aria-label="Tài khoản khách hàng">

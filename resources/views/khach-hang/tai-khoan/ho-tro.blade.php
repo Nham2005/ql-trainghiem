@@ -28,7 +28,7 @@
                 <!-- Header hộp thư -->
                 <div class="bg-nv-red text-white px-6 py-4 flex items-center justify-between">
                     <div class="flex items-center space-x-3">
-                        <div class="w-10 h-10 rounded-full bg-nv-gold text-nv-red-dark font-serif font-bold flex items-center justify-center">NV</div>
+                        <img src="{{ asset('images/logo.png') }}" alt="Nét Việt" class="h-10 w-12 rounded-full bg-nv-cream object-contain">
                         <div>
                             <h2 class="font-bold text-base">Hộp thư Hỗ trợ Khách hàng</h2>
                             <p class="text-xs text-white/80">Lịch sử trao đổi trực tiếp với nhân viên tư vấn Nét Việt</p>

@@ -54,7 +54,7 @@
                                                                 Nét Việt
                                                             </div>
                                                             <div style="font-size: 9px; letter-spacing: 0.8px; color: #FDE68A; text-transform: uppercase; margin-top: 2px;">
-                                                                TRẢI NGHIỆM LÀNG NGHỀ
+                                                                TRẢI NGHIỆM VĂN HÓA
                                                             </div>
                                                         </td>
                                                     </tr>

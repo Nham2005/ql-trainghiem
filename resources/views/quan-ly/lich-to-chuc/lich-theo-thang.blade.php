@@ -152,7 +152,7 @@
                 <div class="cal-cell__lichs">
                     @foreach ($lichHom as $lich)
                         @php
-                            $daDat  = (int) ($lich->da_dat ?? 0) + (int) ($lich->da_dat_tre_em ?? 0);
+                            $daDat  = (int) ($lich->da_dat_hien_thi ?? 0);
                             $mau = match($lich->TrangThai) {
                                 'Còn chỗ' => 'xanh',
                                 'Hết chỗ' => 'cam',
@@ -163,10 +163,20 @@
                         <button type="button"
                                 class="cal-event cal-event--{{ $mau }}"
                                 onclick="moPopup({{ $lich->MaLich }})"
-                                title="{{ $lich->hoatDong?->TenTN }}">
+                                title="{{ $lich->MaLichMoi && $lich->lichMoi
+                                    ? 'Đã dời sang ' . $lich->lichMoi->NgayDienRa->format('d/m/Y') . ' lúc ' . substr((string) $lich->lichMoi->GioBD, 0, 5)
+                                    : ($lich->hoatDong?->TenTN ?? '—') }}">
                             <span class="cal-event__gio">{{ substr((string)$lich->GioBD, 0, 5) }}</span>
                             <span class="cal-event__ten">{{ Str::limit($lich->hoatDong?->TenTN ?? '—', 15) }}</span>
                             <span class="cal-event__cho">{{ $daDat }}/{{ $lich->SoChoToiDa }} chỗ</span>
+                            @if ((int) ($lich->cho_dang_doi ?? 0) > 0)
+                                <span class="cal-event__cho-doi">{{ $lich->cho_dang_doi }} chỗ chờ xác nhận</span>
+                            @endif
+                            @if ($lich->MaLichMoi && $lich->lichMoi)
+                                <span class="cal-event__moved-to">
+                                    Sang {{ $lich->lichMoi->NgayDienRa->format('d/m/Y') }} · {{ substr((string) $lich->lichMoi->GioBD, 0, 5) }}
+                                </span>
+                            @endif
                         </button>
                     @endforeach
                 </div>
@@ -205,8 +215,13 @@
         <div><dt>Giờ</dt><dd id="pp-gio"></dd></div>
         <div><dt>HDV</dt><dd id="pp-hdv"></dd></div>
         <div><dt>Chỗ đã đặt</dt><dd id="pp-cho"></dd></div>
+        <div id="pp-lich-doi-row" hidden><dt>Lịch thay thế</dt><dd id="pp-lich-doi"></dd></div>
+        <div id="pp-cho-doi-row" hidden><dt>Chỗ chờ xác nhận chuyển</dt><dd id="pp-cho-doi"></dd></div>
     </dl>
     <div class="cal-popup__actions">
+        <a id="pp-btn-chi-tiet" class="btn btn-light btn-sm" href="#">
+            @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'xem']) Chi tiết
+        </a>
         <a id="pp-btn-sua" class="btn btn-outline btn-sm" href="#">
             @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'sua']) Sửa
         </a>
@@ -214,7 +229,9 @@
            style="border-color:var(--vang);color:#8a6400;">
             @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'chuyen']) Dời lịch
         </a>
-        <form id="pp-form-xoa" method="POST" style="display:inline;">
+        <form id="pp-form-xoa" method="POST"
+              data-xac-nhan="Xóa lịch này? Thao tác này không thể hoàn tác."
+              style="display:inline;">
             @csrf @method('DELETE')
             <button type="button" class="btn btn-light btn-sm"
                     style="border-color:var(--do);color:var(--do);"
@@ -223,6 +240,7 @@
             </button>
         </form>
     </div>
+    <p id="pp-xoa-canh-bao" class="cal-delete-warning" role="alert" hidden></p>
 </div>
 
 <script>window.CAL_LICHS = @json($lichsJson);</script>
@@ -325,6 +343,10 @@
 .cal-event__gio  { font-weight: 700; flex-shrink: 0; }
 .cal-event__ten  { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-event__cho  { width: 100%; opacity: .8; font-size: 10.5px; }
+.cal-event__cho-doi,
+.cal-event__moved-to { width: 100%; font-size: 9.5px; font-weight: 600; line-height: 1.2; }
+.cal-event__cho-doi { opacity: .85; }
+.cal-event__moved-to { color: #4a2d8c; }
 
 /* Chú thích */
 .cal-legend { display: flex; gap: 18px; padding: 10px 2px; font-size: 12.5px; color: var(--chu-phu); }
@@ -340,7 +362,7 @@
 .cal-popup-overlay.hien { display: block; }
 .cal-popup {
     display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
-    width: min(360px, calc(100vw - 32px)); background: #fff; border-radius: 14px;
+    width: min(440px, calc(100vw - 32px)); background: #fff; border-radius: 14px;
     box-shadow: 0 16px 48px rgba(43,26,24,.2); z-index: 901; padding: 22px 24px 20px;
 }
 .cal-popup.hien { display: block; animation: popup-vao .2s ease; }
@@ -360,7 +382,25 @@
 .cal-popup__info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0 0 16px; }
 .cal-popup__info dt { font-size: 11.5px; color: var(--chu-phu); margin-bottom: 2px; }
 .cal-popup__info dd { font-size: 13.5px; font-weight: 600; color: var(--chu); margin: 0; }
-.cal-popup__actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--vien); }
+.cal-popup__actions { display: flex; gap: 8px; flex-wrap: nowrap; padding-top: 14px; border-top: 1px solid var(--vien); }
+.cal-popup__actions .btn { flex: 0 0 auto; }
+.cal-delete-warning {
+    margin: 12px 0 0; padding: 10px 12px;
+    border: 1px solid var(--do); border-radius: 8px;
+    background: var(--do-nhat); color: var(--do-dam);
+    font-size: 13px; font-weight: 600;
+}
+@media (max-width: 420px) {
+    .cal-popup { padding-right: 16px; padding-left: 16px; }
+    .cal-popup__actions { gap: 4px; }
+    .cal-popup__actions .btn { gap: 5px; padding-right: 7px; padding-left: 7px; font-size: 12px; }
+    .cal-popup__actions .btn svg { width: 15px; height: 15px; }
+}
+@media (max-width: 380px) {
+    .cal-popup__actions { gap: 3px; }
+    .cal-popup__actions .btn { gap: 4px; padding-right: 4px; padding-left: 4px; font-size: 11px; }
+    .cal-popup__actions .btn svg { width: 14px; height: 14px; }
+}
 </style>
 @endpush
 
@@ -370,6 +410,7 @@
     var LICHS = window.CAL_LICHS || {};
     var overlay = document.getElementById('cal-popup-overlay');
     var popup   = document.getElementById('cal-popup');
+    var lichDangMo = null;
 
     // Dropdown lọc → reload với thang/nam giữ nguyên
     document.querySelectorAll('.cus-select').forEach(function (wrap) {
@@ -410,14 +451,29 @@
     // Popup
     window.moPopup = function (id) {
         var l = LICHS[id]; if (!l) return;
+        lichDangMo = l;
+        var canhBaoXoa = document.getElementById('pp-xoa-canh-bao');
+        canhBaoXoa.hidden = true;
+        canhBaoXoa.textContent = '';
         document.getElementById('pp-ten').textContent  = l.ten;
         document.getElementById('pp-ngay').textContent = l.ngay;
         document.getElementById('pp-gio').textContent  = l.gio;
         document.getElementById('pp-hdv').textContent  = l.hdv;
         document.getElementById('pp-cho').textContent  = l.da_dat + ' / ' + l.toi_da + ' chỗ';
+        var lichDoiRow = document.getElementById('pp-lich-doi-row');
+        var choDoiRow = document.getElementById('pp-cho-doi-row');
+        lichDoiRow.hidden = !l.ngay_doi_den;
+        choDoiRow.hidden = !l.cho_dang_doi;
+        document.getElementById('pp-lich-doi').textContent = l.ngay_doi_den
+            ? l.ngay_doi_den + (l.gio_doi_den ? ' lúc ' + l.gio_doi_den : '')
+            : '';
+        document.getElementById('pp-cho-doi').textContent = l.cho_dang_doi
+            ? l.cho_dang_doi + ' chỗ'
+            : '';
         var pill = document.getElementById('pp-trang-thai');
         pill.textContent = l.trang_thai;
         pill.className = 'pill ' + ({'Còn chỗ':'xanh','Hết chỗ':'vang','Đã dời':'xam','Đã hủy':'do'}[l.trang_thai]||'xam');
+        document.getElementById('pp-btn-chi-tiet').href = l.url_chi_tiet;
         document.getElementById('pp-btn-sua').href = l.url_sua;
         document.getElementById('pp-btn-doi').href = l.url_doi;
         document.getElementById('pp-form-xoa').action = l.url_xoa;
@@ -440,7 +496,16 @@
         overlay.classList.add('hien'); popup.classList.add('hien');
     };
     window.dongPopup   = function () { overlay.classList.remove('hien'); popup.classList.remove('hien'); };
-    window.xacNhanXoa  = function () { if (confirm('Xóa lịch này?')) document.getElementById('pp-form-xoa').submit(); };
+    window.xacNhanXoa = function () {
+        if (lichDangMo && lichDangMo.co_don) {
+            var canhBao = document.getElementById('pp-xoa-canh-bao');
+            canhBao.textContent = 'Không thể xóa lịch này vì đã có khách đặt lịch.';
+            canhBao.hidden = false;
+            return;
+        }
+
+        document.getElementById('pp-form-xoa').requestSubmit();
+    };
     document.addEventListener('keydown', function(e){ if(e.key==='Escape') dongPopup(); });
 })();
 </script>

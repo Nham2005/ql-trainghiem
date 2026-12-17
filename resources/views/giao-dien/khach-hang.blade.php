@@ -33,6 +33,7 @@
     @stack('styles')
 </head>
 <body class="bg-nv-cream text-gray-800 font-sans flex flex-col min-h-screen">
+    @include('tai-khoan.thanh-phan.toast-thanh-cong', ['message' => session('auth_toast')])
 
     <!-- 1. Thanh thông báo trên cùng -->
     <div class="bg-nv-red-dark text-white/90 text-xs py-2 px-4">
@@ -53,13 +54,11 @@
 
                 <!-- Logo -->
                 <a href="{{ route('home') }}" class="flex items-center space-x-2.5">
-                    <div class="w-9 h-9 rounded-full bg-nv-red flex items-center justify-center text-nv-gold font-serif font-bold text-lg shadow">
-                        NV
-                    </div>
-                    <div>
-                        <span class="font-serif font-bold text-xl text-nv-red block leading-none">Nét Việt</span>
-                        <span class="text-[10px] text-gray-500 uppercase tracking-wider">Tinh hoa làng nghề Việt</span>
-                    </div>
+                    <img src="{{ asset('images/logo.png') }}" alt="Nét Việt" class="h-14 w-16 object-contain">
+                    <span class="flex flex-col font-sans text-sm leading-6 font-semibold text-gray-600 uppercase">
+                        <span>Trải nghiệm</span>
+                        <span>văn hóa</span>
+                    </span>
                 </a>
 
 @php
@@ -189,8 +188,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-white/15">
                 <div>
                     <div class="flex items-center space-x-2 mb-4">
-                        <div class="w-8 h-8 rounded-full bg-nv-gold text-nv-red-dark flex items-center justify-center font-serif font-bold">NV</div>
-                        <span class="font-serif font-bold text-xl text-white">Nét Việt</span>
+                        <img src="{{ asset('images/logo.png') }}" alt="Nét Việt" class="h-10 w-12 rounded-full bg-nv-cream object-contain">
                     </div>
                     <p class="text-xs leading-relaxed text-white/75">
                         Nền tảng đặt lịch trải nghiệm làng nghề thủ công truyền thống trên khắp Việt Nam.
@@ -253,7 +251,7 @@
                  class="nv-chat-box {{ session('mo_chat') ? '' : 'hidden' }} fixed right-5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50">
                 <div class="bg-nv-red text-white px-4 py-3 flex items-center justify-between">
                     <div class="flex items-center space-x-2.5">
-                        <div class="w-8 h-8 rounded-full bg-nv-gold text-nv-red-dark font-serif font-bold flex items-center justify-center text-sm">NV</div>
+                    <img src="{{ asset('images/logo.png') }}" alt="Nét Việt" class="h-9 w-10 rounded-full bg-nv-cream object-contain">
                         <div>
                             <h4 class="font-bold text-sm leading-none">Hỗ trợ Nét Việt</h4>
                             <span class="text-[11px] text-white/80">● Sẵn sàng tư vấn</span>

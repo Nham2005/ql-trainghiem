@@ -50,6 +50,68 @@
 .bc-date-popup--right { left: auto; right: 0; }
 .bc-ngay-picker[data-open] .bc-date-popup { display: block; }
 
+/* Lưới lịch bên trong dropdown ngày */
+.bc-date-popup .ndp-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+}
+.bc-date-popup .ndp-title {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 8px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--chu);
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: background .12s, color .12s;
+}
+.bc-date-popup .ndp-title:hover { background: var(--do-nhat); color: var(--do); }
+.bc-date-popup .ndp-title svg { width: 13px; height: 13px; }
+.bc-date-popup .ndp-nav { display: flex; gap: 4px; }
+.bc-date-popup .ndp-nav button {
+    display: grid; place-items: center;
+    width: 30px; height: 30px; padding: 0;
+    border: 1.5px solid var(--vien); border-radius: 6px;
+    background: #fff; cursor: pointer;
+    transition: border-color .12s, background .12s;
+}
+.bc-date-popup .ndp-nav button svg { width: 14px; height: 14px; color: var(--chu-phu); }
+.bc-date-popup .ndp-nav button:hover { border-color: var(--do); background: var(--do-nhat); }
+.bc-date-popup .ndp-nav button:hover svg { color: var(--do); }
+.bc-date-popup .ndp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.bc-date-popup .ndp-dow {
+    padding: 4px 0 6px; color: var(--chu-phu);
+    font-size: 11.5px; font-weight: 700; text-align: center;
+    text-transform: uppercase;
+}
+.bc-date-popup .ndp-day {
+    padding: 6px 2px; border-radius: 6px;
+    color: var(--chu); font-size: 13px; line-height: 1.4;
+    text-align: center; cursor: pointer;
+    transition: background .1s, color .1s;
+}
+.bc-date-popup .ndp-day:hover { background: var(--do-nhat); color: var(--do); }
+.bc-date-popup .ndp-day.other-month { color: #ccc; }
+.bc-date-popup .ndp-day.other-month:hover {
+    background: transparent; color: #ccc; pointer-events: none;
+}
+.bc-date-popup .ndp-day.today { color: var(--do); font-weight: 700; }
+.bc-date-popup .ndp-day.selected {
+    background: var(--do); color: #fff; font-weight: 700;
+    box-shadow: 0 2px 8px rgba(179,20,27,.3);
+}
+.bc-date-popup .ndp-day.selected:hover { background: var(--do-dam); }
+.bc-date-popup .ndp-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--vien);
+}
+.bc-date-popup .ndp-footer button {
+    padding: 4px 6px; border: 0; border-radius: 5px;
+    background: transparent; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: background .12s;
+}
+.bc-date-popup .ndp-xoa { color: var(--chu-phu); }
+.bc-date-popup .ndp-xoa:hover { background: var(--do-nhat); color: var(--do); }
+.bc-date-popup .ndp-homnay { color: var(--do); }
+.bc-date-popup .ndp-homnay:hover { background: var(--do-nhat); }
+
 /* % thay đổi */
 .bc-pct {
     display: inline-flex; align-items: center; gap: 3px;

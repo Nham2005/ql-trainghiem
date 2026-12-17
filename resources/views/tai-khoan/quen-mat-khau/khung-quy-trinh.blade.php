@@ -14,9 +14,9 @@
 <body class="auth-page">
     <main class="auth-shell">
         <section class="auth-card" aria-labelledby="page-title">
-            <div class="brand-lockup" aria-label="Nét Việt, Trải nghiệm làng nghề">
-                <span class="brand-seal" aria-hidden="true"><span>✦</span></span>
-                <span class="brand-copy"><strong>Nét Việt</strong><small>TRẢI NGHIỆM VĂN HÓA</small></span>
+            <div class="brand-lockup" aria-label="Nét Việt, Trải nghiệm văn hóa">
+                <img class="brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt — Trải nghiệm văn hóa">
+                <span class="brand-tagline"><span>Trải nghiệm</span><span>văn hóa</span></span>
             </div>
 
             <span class="auth-badge">@yield('buoc')</span>

@@ -10,10 +10,11 @@
     @stack('styles')
 </head>
 <body class="portal-layout">
+    @include('tai-khoan.thanh-phan.toast-thanh-cong', ['message' => session('auth_toast')])
     <aside class="portal-sidebar">
         <a class="portal-brand" href="{{ route($roleKey === 'customer' ? 'customer.dashboard' : $roleKey . '.dashboard') }}">
-            <span class="portal-brand-seal">✦</span>
-            <span><strong>Nét Việt</strong><small>TRẢI NGHIỆM VĂN HÓA</small></span>
+            <img class="portal-brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt">
+            <span class="portal-brand-copy"><small>TRẢI NGHIỆM</small><small>VĂN HÓA</small></span>
         </a>
         <nav class="portal-nav" aria-label="Điều hướng chính">
             <a class="portal-nav-item {{ request()->routeIs($roleKey === 'customer' ? 'customer.dashboard' : $roleKey . '.dashboard') ? 'is-active' : '' }}" href="{{ route($roleKey === 'customer' ? 'customer.dashboard' : $roleKey . '.dashboard') }}">

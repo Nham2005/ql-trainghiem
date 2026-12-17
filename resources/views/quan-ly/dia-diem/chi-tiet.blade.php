@@ -22,13 +22,6 @@
     </div>
 </div>
 
-@if (session('status'))
-    <div class="alert success flash">
-        @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'ok'])
-        <p>{{ session('status') }}</p>
-    </div>
-@endif
-
 <div class="chia-cot">
 
     {{-- Cột trái: thông tin địa điểm --}}

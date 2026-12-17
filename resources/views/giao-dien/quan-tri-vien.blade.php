@@ -90,10 +90,11 @@
     @stack('styles')
 </head>
 <body class="ql">
+    @include('tai-khoan.thanh-phan.toast-thanh-cong', ['message' => session('auth_toast')])
     <aside class="ql-sidebar">
         <a href="{{ route('admin.dashboard') }}" class="ql-brand">
-            <span class="ql-brand-seal"><i class="fa-solid fa-dharmachakra"></i></span>
-            <span><strong>Nét Việt</strong><small>TRẢI NGHIỆM LÀNG NGHỀ</small></span>
+            <img class="ql-brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt">
+            <span class="ql-brand-copy"><small>TRẢI NGHIỆM</small><small>VĂN HÓA</small></span>
         </a>
         <span class="ql-badge">KHU QUẢN TRỊ · ADMIN</span>
 

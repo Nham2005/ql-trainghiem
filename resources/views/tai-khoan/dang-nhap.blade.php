@@ -31,6 +31,9 @@
     </style>
 </head>
 <body class="auth-page">
+    @include('tai-khoan.thanh-phan.toast-thanh-cong', [
+        'message' => session('auth_toast') ?? session('status'),
+    ])
     <main class="auth-shell">
         <div class="auth-wrapper">
             <a href="{{ url('/') }}" class="back-home">
@@ -38,16 +41,12 @@
                 Về trang chủ
             </a>
             <section class="auth-card" aria-labelledby="login-title">
-            <div class="brand-lockup" aria-label="Nét Việt, Trải nghiệm làng nghề">
-                <span class="brand-seal" aria-hidden="true"><span>✦</span></span>
-                <span class="brand-copy"><strong>Nét Việt</strong><small>TRẢI NGHIỆM VĂN HÓA</small></span>
+            <div class="brand-lockup" aria-label="Nét Việt, Trải nghiệm văn hóa">
+                <img class="brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt — Trải nghiệm văn hóa">
+                <span class="brand-tagline"><span>Trải nghiệm</span><span>văn hóa</span></span>
             </div>
 
             <h1 id="login-title">Đăng nhập hệ thống</h1>
-
-            @if (session('status'))
-                <div class="auth-message auth-message--success" role="status">{{ session('status') }}</div>
-            @endif
 
             @if ($errors->any())
                 <div class="auth-message auth-message--error" role="alert">

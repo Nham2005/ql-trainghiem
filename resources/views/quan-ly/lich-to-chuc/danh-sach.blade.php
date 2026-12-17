@@ -24,25 +24,12 @@
         </div>
     </div>
 
-    {{-- Thông báo --}}
-    @if (session('status') || session('loi'))
-        <div id="toast-thongbao" class="toast-thongbao {{ session('loi') ? 'toast-loi' : 'toast-ok' }}">
-            @if (session('loi'))
-                @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'canh-bao'])
-                <span>{{ session('loi') }}</span>
-            @else
-                @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'ok'])
-                <span>{{ session('status') }}</span>
-            @endif
-            <button type="button" class="toast-dong" onclick="this.parentElement.remove()">×</button>
-        </div>
-    @endif
-
     {{-- Bảng: toolbar + danh sách --}}
     <section class="card">
 
         {{-- Thanh lọc --}}
         <form id="form-loc" method="GET" action="{{ route('quanly.lich-to-chuc.index') }}" class="toolbar">
+            <input type="hidden" name="xem" value="bang">
 
             {{-- Ô tìm kiếm (Enter để tìm) --}}
             <div class="search">
@@ -78,7 +65,7 @@
                     @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'mui-ten'])
                 </button>
                 <ul class="cus-select__list" role="listbox">
-                    @foreach (['Còn chỗ','Hết chỗ','Đã hủy'] as $tt)
+                    @foreach (['Còn chỗ','Hết chỗ','Đã hủy','Đã dời'] as $tt)
                         <li class="cus-select__item @if(request('trang_thai') === $tt) is-selected @endif"
                             data-value="{{ $tt }}" role="option">{{ $tt }}</li>
                     @endforeach
@@ -112,7 +99,7 @@
             </div>
 
             @if (request()->anyFilled(['tu_khoa','MaTN','trang_thai','tu_ngay','den_ngay']))
-                <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.index') }}">Bỏ lọc</a>
+                <a class="btn btn-light" href="{{ route('quanly.lich-to-chuc.index', ['xem' => 'bang']) }}">Bỏ lọc</a>
             @endif
             {{-- Submit ẩn để Enter trên ô tìm kiếm hoạt động --}}
             <button type="submit" style="display:none"></button>
@@ -177,7 +164,8 @@
                                         <form method="POST"
                                               action="{{ route('quanly.lich-to-chuc.destroy', $lich) }}"
                                               class="form-xoa-lich"
-                                              data-ma="{{ $lich->MaLich }}">
+                                              data-ma="{{ $lich->MaLich }}"
+                                              data-co-don="{{ $lich->so_don > 0 ? '1' : '0' }}">
                                             @csrf
                                             @method('DELETE')
                                             <button class="icon-btn do" type="button"
@@ -216,18 +204,18 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                          aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4m0 3h.01"/></svg>
                 </span>
-                <h2>Xóa lịch tổ chức</h2>
+                <h2 id="modal-xoa-title">Xóa lịch tổ chức</h2>
             </div>
             <div class="modal-xoa-body">
-                <p>Bạn có chắc chắn muốn xóa lịch <strong id="modal-xoa-ma"></strong>?</p>
-                <p class="modal-xoa-canh-bao">
+                <p id="modal-xoa-prompt">Bạn có chắc chắn muốn xóa lịch <strong id="modal-xoa-ma"></strong>?</p>
+                <p class="modal-xoa-canh-bao" id="modal-xoa-canh-bao">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
-                    Thao tác này không thể hoàn tác.
+                    <span id="modal-xoa-canh-bao-text">Thao tác này không thể hoàn tác.</span>
                 </p>
             </div>
             <div class="modal-xoa-footer">
-                <button class="btn btn-light" type="button" onclick="dongModalXoa()">
+                <button class="btn btn-light" type="button" id="modal-xoa-cancel" onclick="dongModalXoa()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                          aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
                     Hủy bỏ

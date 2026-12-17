@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class LichTraiNghiem extends Model
 {
@@ -32,6 +34,11 @@ class LichTraiNghiem extends Model
         return $this->belongsTo(NhanVien::class, 'MaNV', 'MaNV');
     }
 
+    public function lichMoi()
+    {
+        return $this->belongsTo(self::class, 'MaLichMoi', 'MaLich');
+    }
+
     public function donDatLichs()
     {
         return $this->hasMany(DonDatLich::class, 'MaLich', 'MaLich');
@@ -39,22 +46,30 @@ class LichTraiNghiem extends Model
 
     public function soChoDaDat(): int
     {
-        return (int) DonDatLich::query()
-            ->where(fn ($query) => $query->where('MaLich', $this->MaLich)
-                ->orWhere(fn ($proposal) => $proposal->where('MaLichDeXuat', $this->MaLich)
-                    ->where('TrangThaiXacNhanDoi', 'ChoXacNhan')))
-            ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực'])
+        return (int) $this->donDatConHieuLucQuery()
             ->sum(DB::raw('SLNguoiLon + SLTreEm'));
     }
 
     public function hasActiveBookings(): bool
     {
+        return $this->donDatConHieuLucQuery()->exists();
+    }
+
+    private function donDatConHieuLucQuery(): Builder
+    {
+        $coCotDeXuat = Schema::hasColumn('don_dat_lich', 'MaLichDeXuat')
+            && Schema::hasColumn('don_dat_lich', 'TrangThaiXacNhanDoi');
+
         return DonDatLich::query()
-            ->where(fn ($query) => $query->where('MaLich', $this->MaLich)
-                ->orWhere(fn ($proposal) => $proposal->where('MaLichDeXuat', $this->MaLich)
-                    ->where('TrangThaiXacNhanDoi', 'ChoXacNhan')))
-            ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực'])
-            ->exists();
+            ->where(function (Builder $query) use ($coCotDeXuat) {
+                $query->where('MaLich', $this->MaLich);
+                if ($coCotDeXuat) {
+                    $query->orWhere(fn (Builder $deXuat) => $deXuat
+                        ->where('MaLichDeXuat', $this->MaLich)
+                        ->where('TrangThaiXacNhanDoi', 'ChoXacNhan'));
+                }
+            })
+            ->whereNotIn('TrangThai', ['Đã hủy', 'Chờ hoàn tiền', 'Đã hoàn tiền', 'Đã hết hiệu lực']);
     }
 
     public function syncAvailabilityStatus(): void

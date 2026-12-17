@@ -29,10 +29,11 @@
     @stack('styles')
 </head>
 <body class="ql">
+    @include('tai-khoan.thanh-phan.toast-thanh-cong', ['message' => session('auth_toast')])
     <aside class="ql-sidebar">
         <a class="ql-brand" href="{{ route('manager.dashboard') }}">
-            <span class="ql-brand-seal">✦</span>
-            <span><strong>Nét Việt</strong><small>TRẢI NGHIỆM LÀNG NGHỀ</small></span>
+            <img class="ql-brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt">
+            <span class="ql-brand-copy"><small>TRẢI NGHIỆM</small><small>VĂN HÓA</small></span>
         </a>
         <span class="ql-badge">KHU QUẢN TRỊ · QUẢN LÝ</span>
 
@@ -102,19 +103,38 @@
         </header>
 
         <main class="ql-content">
-            {{-- Thông báo sau khi thêm / sửa / xóa (flash session, giống LAB 05) --}}
-            @if (session('status'))
-                <div class="alert success flash" role="status">
-                    @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'ok'])
-                    <p>{{ session('status') }}</p>
-                </div>
-            @endif
+            @php
+                $laTrangLich = request()->routeIs('quanly.lich-to-chuc.*');
+                $laTrangDiaDiem = request()->routeIs('quanly.dia-diem.*');
+                $thongBaoLich = session('toast_loi') ?? session('error') ?? session('loi')
+                    ?? session('toast_ok') ?? session('status');
+                $thongBaoDiaDiem = session('loi') ?? session('error') ?? session('status');
+                $thongBao = $laTrangLich ? $thongBaoLich : ($laTrangDiaDiem ? $thongBaoDiaDiem : null);
+                $thongBaoLichLoi = session()->has('toast_loi') || session()->has('error') || session()->has('loi');
+            @endphp
 
-            @if (session('error'))
-                <div class="alert error flash" role="alert">
-                    @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'canh-bao'])
-                    <p>{{ session('error') }}</p>
+            @if (($laTrangLich || $laTrangDiaDiem) && $thongBao)
+                <div id="toast-thongbao" class="toast-thongbao {{ $thongBaoLichLoi ? 'toast-loi' : 'toast-ok' }}"
+                     role="{{ $thongBaoLichLoi ? 'alert' : 'status' }}">
+                    @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => $thongBaoLichLoi ? 'canh-bao' : 'ok'])
+                    <span>{{ $thongBao }}</span>
+                    <button type="button" class="toast-dong" aria-label="Đóng thông báo"
+                            onclick="this.parentElement.remove()">×</button>
                 </div>
+            @elseif (! $laTrangLich && ! $laTrangDiaDiem)
+                @if (session('status'))
+                    <div class="alert success flash" role="status">
+                        @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'ok'])
+                        <p>{{ session('status') }}</p>
+                    </div>
+                @endif
+
+                @if (session('error'))
+                    <div class="alert error flash" role="alert">
+                        @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'canh-bao'])
+                        <p>{{ session('error') }}</p>
+                    </div>
+                @endif
             @endif
 
             @yield('content')
@@ -164,6 +184,16 @@
                 }
                 formCho = null;
             });
+
+            const toast = document.getElementById('toast-thongbao');
+            if (toast) {
+                window.setTimeout(() => {
+                    toast.style.transition = 'opacity .2s, transform .2s';
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(20px)';
+                    window.setTimeout(() => toast.remove(), 200);
+                }, 2800);
+            }
         })();
     </script>
 

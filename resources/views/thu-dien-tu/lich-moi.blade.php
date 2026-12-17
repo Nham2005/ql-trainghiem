@@ -6,8 +6,8 @@
     <h2 style="margin:0 0 4px;color:#B3141B;font-family:Georgia,serif;">Nét Việt</h2>
     <p style="margin:0 0 20px;color:#9b6a08;font-size:11px;letter-spacing:2px;font-weight:bold;">TRẢI NGHIỆM VĂN HÓA</p>
 
-    <p>Xin chào <strong>{{ $lich->huongDanVien->TenHDV }}</strong>,</p>
-    <p>Bạn được phân công hướng dẫn lịch trải nghiệm mới với thông tin sau:</p>
+    <p>Xin chào <strong>{{ $recipientName }}</strong>,</p>
+    <p>Bạn được phân công tham gia lịch trải nghiệm mới với vai trò <strong>{{ $recipientRole }}</strong>:</p>
 
     <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
         <tr>

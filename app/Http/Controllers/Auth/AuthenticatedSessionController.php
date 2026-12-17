@@ -73,7 +73,8 @@ class AuthenticatedSessionController extends Controller
             Auth::guard('staff')->login($staff, $remember);
             $request->session()->regenerate();
 
-            return redirect()->route($destination);
+            return redirect()->route($destination)
+                ->with('auth_toast', 'Đăng nhập thành công.');
         }
 
         if ($customerMatches) {
@@ -85,11 +86,13 @@ class AuthenticatedSessionController extends Controller
 
             // Nếu có truyền link đặt lịch (bắt đầu bằng "/" và không phải "//") thì quay về đúng link đó
             if (is_string($redirect) && str_starts_with($redirect, '/') && !str_starts_with($redirect, '//')) {
-                return redirect()->to($redirect);
+                return redirect()->to($redirect)
+                    ->with('auth_toast', 'Đăng nhập thành công.');
             }
 
             // Nếu không có (đăng nhập bình thường) thì về trang chủ
-            return redirect()->route('home');
+            return redirect()->route('home')
+                ->with('auth_toast', 'Đăng nhập thành công.');
         }
 
         return $this->invalidCredentials();
@@ -103,7 +106,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('status', 'Bạn đã đăng xuất thành công.');
+        return redirect()->route('login')->with('auth_toast', 'Bạn đã đăng xuất thành công.');
     }
 
     private function invalidCredentials(): RedirectResponse

@@ -18,20 +18,6 @@
     </a>
 </div>
 
-{{-- Thông báo --}}
-@if (session('status'))
-    <div class="alert success flash">
-        @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'ok'])
-        <p>{{ session('status') }}</p>
-    </div>
-@endif
-@if (session('loi'))
-    <div class="alert error flash">
-        @include('quan-ly.thanh-phan.bieu-tuong', ['ten' => 'canh-bao'])
-        <p>{{ session('loi') }}</p>
-    </div>
-@endif
-
 {{-- Thẻ thống kê --}}
 <div class="stats">
     <div class="stat">
