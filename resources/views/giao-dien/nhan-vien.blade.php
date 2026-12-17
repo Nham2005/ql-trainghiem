@@ -135,13 +135,32 @@
 </head>
 <body class="ql">
     @include('tai-khoan.thanh-phan.toast-thanh-cong', ['message' => session('auth_toast')])
-    <aside class="ql-sidebar">
-        <a class="ql-brand" href="{{ route('employee.dashboard') }}">
-            <img class="ql-brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt">
-            <span class="ql-brand-copy"><small>TRẢI NGHIỆM</small><small>VĂN HÓA</small></span>
-        </a>
+    <aside class="ql-sidebar" id="nvStaffSidebar">
+        <div class="nv-staff-top-row">
+            <a class="ql-brand" href="{{ route('employee.dashboard') }}">
+                <img class="ql-brand-logo" src="{{ asset('images/logo.png') }}" alt="Nét Việt">
+                <span class="ql-brand-copy"><small>TRẢI NGHIỆM</small><small>VĂN HÓA</small></span>
+            </a>
 
-        <nav class="ql-nav" aria-label="Menu nhân viên" style="margin-top: 60px;">
+            <button type="button"
+                    id="nvStaffMenuBtn"
+                    class="nv-staff-burger"
+                    aria-label="Mở menu chức năng"
+                    aria-controls="nvStaffNav"
+                    aria-expanded="false">
+                <svg class="nv-burger-bars" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+                <svg class="nv-burger-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display: none;">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+        </div>
+
+        <nav id="nvStaffNav" class="ql-nav" aria-label="Menu nhân viên">
             @foreach ($menuNhanVien as $nhom)
                 @foreach ($nhom['muc'] as $muc)
                     @if (Route::has($muc['route']))
@@ -261,6 +280,9 @@
 
     <style>
         /* Trên máy tính: giữ nguyên cấu trúc sidebar gốc */
+        #nvStaffNav {
+            margin-top: 60px;
+        }
         .nv-staff-top-row {
             display: contents;
         }
@@ -269,7 +291,29 @@
         }
 
         @media (max-width: 991px) {
-            /* Hàng trên cùng của mobile: cụm Logo + chữ Nét Việt giữ nguyên bên trái, nút 3 gạch nằm bên phải */
+            /* Chuyển sidebar thành thanh đầu trang gọn trên màn hình nhỏ (kể cả 861px–991px) */
+            #nvStaffSidebar {
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                padding: 12px 16px !important;
+                overflow: visible !important;
+            }
+            .ql-main {
+                margin-left: 0 !important;
+            }
+            .ql-topbar {
+                position: static !important;
+                padding: 8px 16px !important;
+                min-height: 56px !important;
+                flex-wrap: wrap;
+                gap: 8px !important;
+            }
+            .ql-content {
+                padding: 20px 16px 32px !important;
+            }
+
+            /* Hàng trên cùng của mobile: cụm Logo + chữ giữ bên trái, nút 3 gạch nằm bên phải */
             .nv-staff-top-row {
                 display: flex !important;
                 align-items: center !important;
@@ -278,19 +322,28 @@
                 gap: 12px;
             }
 
-            /* Giữ icon tròn và chữ Nét Việt sát cạnh nhau như ban đầu */
-            .nv-staff-top-row > :first-child {
+            .nv-staff-top-row > .ql-brand {
                 display: inline-flex !important;
                 align-items: center !important;
                 justify-content: flex-start !important;
                 gap: 10px !important;
                 width: auto !important;
                 flex: 0 1 auto !important;
+                min-width: 0;
                 margin: 0 !important;
+            }
+            .nv-staff-top-row .ql-brand-logo {
+                flex: 0 0 46px !important;
+                width: 46px !important;
+                height: 42px !important;
+            }
+            .nv-staff-top-row .ql-brand small {
+                font-size: 12px !important;
+                line-height: 1.35 !important;
             }
 
             .nv-staff-burger {
-                display: inline-flex;
+                display: inline-flex !important;
                 align-items: center;
                 justify-content: center;
                 width: 40px;
@@ -308,24 +361,86 @@
                 background: rgba(255, 255, 255, 0.22);
             }
 
-            /* Ẩn danh sách chức năng khi chưa bấm 3 gạch */
-            aside nav,
-            .sidebar nav {
+            #nvStaffSidebar.is-menu-open .nv-burger-bars {
                 display: none !important;
+            }
+            #nvStaffSidebar.is-menu-open .nv-burger-close {
+                display: block !important;
+            }
+
+            /* Ẩn danh sách chức năng khi chưa bấm 3 gạch */
+            #nvStaffSidebar #nvStaffNav {
+                display: none !important;
+                margin-top: 0 !important;
             }
 
             /* Xổ dọc danh sách chức năng khi bấm mở */
-            aside.is-menu-open nav,
-            .sidebar.is-menu-open nav {
+            #nvStaffSidebar.is-menu-open #nvStaffNav {
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: stretch !important;
                 gap: 6px !important;
                 width: 100% !important;
-                margin-top: 14px !important;
+                margin-top: 12px !important;
                 padding-top: 12px !important;
                 border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
                 overflow: visible !important;
             }
 
-            aside.is-menu-open nav a
+            #nvStaffSidebar.is-menu-open #nvStaffNav a,
+            #nvStaffSidebar.is-menu-open #nvStaffNav span.ql-nav-item {
+                display: flex !important;
+                align-items: center !important;
+                width: 100% !important;
+                min-height: 42px !important;
+                padding: 8px 12px !important;
+                border-radius: 9px !important;
+                font-size: 14px !important;
+                white-space: normal !important;
+            }
+        }
+    </style>
+
+    <script>
+        (() => {
+            const sidebar = document.getElementById('nvStaffSidebar');
+            const burgerBtn = document.getElementById('nvStaffMenuBtn');
+            const nav = document.getElementById('nvStaffNav');
+            if (!sidebar || !burgerBtn || !nav) return;
+
+            function setMenuOpen(isOpen) {
+                sidebar.classList.toggle('is-menu-open', isOpen);
+                burgerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                burgerBtn.setAttribute('aria-label', isOpen ? 'Đóng menu chức năng' : 'Mở menu chức năng');
+            }
+
+            burgerBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setMenuOpen(!sidebar.classList.contains('is-menu-open'));
+            });
+
+            nav.querySelectorAll('a').forEach((link) => {
+                link.addEventListener('click', () => setMenuOpen(false));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (sidebar.classList.contains('is-menu-open') && !sidebar.contains(e.target)) {
+                    setMenuOpen(false);
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && sidebar.classList.contains('is-menu-open')) {
+                    setMenuOpen(false);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 991 && sidebar.classList.contains('is-menu-open')) {
+                    setMenuOpen(false);
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
